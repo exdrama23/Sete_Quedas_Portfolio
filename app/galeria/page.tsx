@@ -1,0 +1,14 @@
+import Navigation from "@/components/ui/Navigation"
+import GaleriaSection from "@/components/sections/GaleriaSection"
+
+export default function GaleriaPage() {
+  return (
+    <>
+      <Navigation />
+      <GaleriaSection />
+      <footer className="bg-stone-950 px-6 py-12 text-center text-sm text-stone-500">
+        <p>&copy; {new Date().getFullYear()} Capoeira Angola. Feito com axe.</p>
+      </footer>
+    </>
+  )
+}
