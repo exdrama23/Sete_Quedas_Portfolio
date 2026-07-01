@@ -3,9 +3,9 @@ export default function HeroSection() {
     <header className="relative min-h-screen w-full overflow-hidden bg-stone-950">
 
       <div className="mx-auto flex min-h-screen max-w-[1740px] items-center px-8">
-        <div className="absolute inset-y-0 right-0 w-[55%] overflow-hidden">
+        <div className="absolute inset-y-0 right-0 w-[95%] overflow-hidden">
           <img
-            src="https://res.cloudinary.com/dtskn1ns3/image/upload/v1776522091/29544da6-deca-4b53-b304-20cdac5b51c9.png"
+            src="https://res.cloudinary.com/dtskn1ns3/image/upload/v1782936682/background4_qhgd09.png"
             alt="Capoeira Sete Quedas"
             className="h-full w-full object-cover object-center brightness-50 contrast-110 saturate-75"
           />
