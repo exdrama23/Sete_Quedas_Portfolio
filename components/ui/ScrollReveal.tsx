@@ -6,86 +6,48 @@ import { ScrollTrigger } from "gsap/ScrollTrigger"
 
 gsap.registerPlugin(ScrollTrigger)
 
-interface ScrollRevealProps {
-  children: ReactNode
-  className?: string
-  as?: "section" | "div"
-  id?: string
+interface StackedSectionProps {
+  children: ReactNode;
+  zIndex?: number; 
+  className?: string;
+  id?: string;
 }
 
-const animations: Record<string, gsap.TweenVars> = {
-  rise: { y: 80, opacity: 0 },
-  lateral: { x: -80, opacity: 0 },
-  hit: { scale: 0.85, y: 40, opacity: 0 },
-  zoom: { scale: 0.6, opacity: 0 },
-}
-
-const animTo: Record<string, gsap.TweenVars> = {
-  rise: { y: 0, opacity: 1, duration: 1, ease: "power3.out" },
-  lateral: { x: 0, opacity: 1, duration: 1, ease: "power3.out" },
-  hit: { scale: 1, y: 0, opacity: 1, duration: 0.8, ease: "back.out(1.7)" },
-  zoom: { scale: 1, opacity: 1, duration: 0.9, ease: "power2.out" },
-}
-
-export default function ScrollReveal({
-  children,
-  className = "",
-  as: Tag = "section",
-  id,
-}: ScrollRevealProps) {
-  const ref = useRef<HTMLDivElement>(null!)
+export default function StackedSection({ children, zIndex = -10, className = "", id }: StackedSectionProps) {
+  const sectionRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
-    const el = ref.current
-    const targets = el.querySelectorAll<HTMLElement>("[data-reveal]")
-
-    if (!targets.length) return
+    const section = sectionRef.current
+    if (!section) return
 
     const ctx = gsap.context(() => {
-      targets.forEach((t) => {
-        const type = t.getAttribute("data-reveal-type") || "rise"
-        const fromVars = animations[type] || animations.rise
-        const toVars = animTo[type] || animTo.rise
-
-        if (type === "stagger") {
-          gsap.fromTo(
-            t.querySelectorAll("[data-stagger]"),
-            fromVars,
-            {
-              ...toVars,
-              stagger: 0.3,
-              scrollTrigger: {
-                trigger: t,
-                start: "top 82%",
-                toggleActions: "play none none reverse",
-              },
-            },
-          )
-        } else {
-          const stagger = type === "zoom" ? 0.15 : 0.12
-          gsap.fromTo(
-            t,
-            fromVars,
-            {
-              ...toVars,
-              stagger,
-              scrollTrigger: {
-                trigger: el,
-                start: "top 82%",
-                toggleActions: "play none none reverse",
-              },
-            },
-          )
-        }
+      ScrollTrigger.create({
+        trigger: section,
+        start: "top top",
+        end: "bottom top",
+        onUpdate: (self) => {
+          const p = self.progress
+          gsap.set(section, {
+            scale: 1 - p * 0.08,
+            opacity: 1 - p,
+          })
+        },
       })
-    }, el)
+    }, section)
+
+    ScrollTrigger.refresh()
 
     return () => ctx.revert()
   }, [])
 
   return (
-    <Tag ref={ref} className={className} id={id}>
+    <section 
+      ref={sectionRef} 
+      id={id}
+      className={`sticky top-0 h-screen w-full overflow-hidden origin-top ${className}`}
+      style={{ zIndex }}
+    >
       {children}
-    </Tag>
+    </section>
   )
 }

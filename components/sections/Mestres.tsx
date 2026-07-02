@@ -11,7 +11,8 @@ const CARD_SIZE = 1.7
 
 const FALLBACK_IMAGE = "https://res.cloudinary.com/dtskn1ns3/image/upload/v1782923474/e38b399e-f1dc-4557-9d47-51626a3fc873.png";
 const TENSION_EASING = [0.22, 0.61, 0.36, 1] as const;
-const TRANSITION_DURATION = 0.5; 
+const TRANSITION_DURATION = 0.5;
+const AUTO_ADVANCE_MS = 5000;
 
 const PRESET_META: Record<number, { scale: number; z: number; brightness: number }> = {
   [-3]: { scale: 0.88, z: 20, brightness: 0.55 },
@@ -43,6 +44,7 @@ export default function Mestres() {
   const [activeIndex, setActiveIndex] = useState(0);
   const total = mestres.length;
   const [vw, setVw] = useState(0)
+  const isMobile = vw > 0 && vw < 768
   const dragStart = useRef<{ x: number; y: number } | null>(null)
   const targetRef = useRef({ x: 0, y: 0 })
   const currentRef = useRef({ x: 0, y: 0 })
@@ -56,6 +58,14 @@ export default function Mestres() {
     window.addEventListener("resize", update)
     return () => window.removeEventListener("resize", update)
   }, [])
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % total)
+    }, AUTO_ADVANCE_MS)
+
+    return () => window.clearInterval(intervalId)
+  }, [total])
 
   const next = useCallback(() => {
     setActiveIndex((prev) => (prev + 1) % total);
@@ -106,6 +116,24 @@ export default function Mestres() {
   const getPreset = useCallback((relPos: number) => {
     const meta = PRESET_META[relPos]
     if (!meta) return null
+
+    if (isMobile) {
+      if (Math.abs(relPos) > 1) return null
+      const base = vw || 375
+      const mobileSpread = 0.65
+      const xValues: Record<number, number> = {
+        [-1]: base * -(mobileSpread * 0.41),
+        [0]:  0,
+        [1]:  base * (mobileSpread * 0.41),
+      }
+      const wValues: Record<number, number> = {
+        [-1]: base * 0.22 * CARD_SIZE,
+        [0]:  base * 0.34 * CARD_SIZE,
+        [1]:  base * 0.22 * CARD_SIZE,
+      }
+      return { x: xValues[relPos] ?? 0, w: wValues[relPos] ?? 0, ...meta }
+    }
+
     const base = vw || 1920
     const xValues: Record<number, number> = {
       [-3]: base * -SPREAD,
@@ -126,17 +154,17 @@ export default function Mestres() {
       [3]:  base * 0.08 * CARD_SIZE,
     }
     return { x: xValues[relPos] ?? 0, w: wValues[relPos] ?? 0, ...meta }
-  }, [vw])
+  }, [vw, isMobile])
 
   return (
-    <section 
+    <section
       id="mestres" 
-      className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-stone-50"
+      className="relative flex min-h-[70vh] md:min-h-[80vh] w-full items-center justify-center overflow-hidden bg-white"
       aria-roledescription="carousel"
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
     >
-      <div className="relative h-[650px] w-full" style={{ left: '50%' }}>
+      <div className="relative h-[420px] md:h-[650px] w-full" style={{ left: '50%' }}>
         <AnimatePresence initial={false}>
           {mestres.map((mestre, index) => {
             const relPos = getRelativePosition(index, activeIndex, total);
@@ -158,7 +186,7 @@ export default function Mestres() {
                   x: `calc(-50% + ${preset.x}px)`,
                   y: "-50%",
                   width: preset.w,
-                  height: isActive ? 610 : 560,
+                  height: isActive ? (isMobile ? 380 : 610) : (isMobile ? 340 : 560),
                   scale: preset.scale,
                   zIndex: preset.z,
                 }}
@@ -232,7 +260,7 @@ export default function Mestres() {
         </AnimatePresence>
       </div>
 
-      <div className="absolute bottom-12 left-12 flex gap-4 z-50">
+      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 md:bottom-12 md:left-12 md:translate-x-0 flex gap-4 z-50">
         <button 
           onClick={prev}
           className="flex h-11 w-11 items-center justify-center rounded-full border border-stone-800 text-stone-800 transition-colors hover:bg-stone-800 hover:text-white"
