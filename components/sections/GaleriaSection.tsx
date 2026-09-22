@@ -1,59 +1,77 @@
-import ScrollReveal from "@/components/ui/ScrollReveal"
+"use client";
 
-const images = [
-  { id: 1, h: "row-span-2", caption: "Roda de Capoeira" },
-  { id: 2, h: "row-span-1", caption: "Berimbau em execucao" },
-  { id: 3, h: "row-span-1", caption: "Ginga e movimento" },
-  { id: 4, h: "row-span-1", caption: "Instrumentos" },
-  { id: 5, h: "row-span-2", caption: "Mestre e aluno" },
-  { id: 6, h: "row-span-1", caption: "Capoeira Angola" },
-  { id: 7, h: "row-span-1", caption: "Roda ao ar livre" },
-]
+import * as React from "react";
+import { motion } from "framer-motion";
+import { Sparkles } from "lucide-react";
+
+import InteractiveImageBentoGallery from "@/components/ui/bento-gallery";
+import { galleryImages } from "@/data/gallery";
+
+const CUBIC_BEZIER = [0.22, 1, 0.36, 1] as const;
 
 export default function GaleriaSection() {
   return (
-    <ScrollReveal id="galeria" className="bg-stone-50 px-6 py-28">
-      <div className="mx-auto max-w-6xl">
-        <h2
-          data-reveal
-          data-reveal-type="rise"
-          className="font-display text-5xl font-bold tracking-tight text-stone-900"
-        >
-          Galeria
-        </h2>
-        <div
-          data-reveal
-          data-reveal-type="rise"
-          className="mt-2 h-1 w-16 rounded-full bg-amber-600"
-        />
+    <section
+      id="galeria"
+      className="relative min-h-screen w-full overflow-hidden bg-[#09090B] pt-28 pb-16 font-sans selection:bg-amber-500 selection:text-zinc-900 md:pb-24"
+    >
+      <motion.div
+        animate={{ scale: [1, 1.2, 1], opacity: [0.15, 0.3, 0.15] }}
+        transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
+        className="pointer-events-none absolute right-1/4 top-0 h-[800px] w-[800px] rounded-full bg-amber-500/10 blur-[120px]"
+        aria-hidden
+      />
+      <motion.div
+        animate={{ scale: [1, 1.15, 1], opacity: [0.08, 0.18, 0.08] }}
+        transition={{ duration: 12, repeat: Infinity, ease: "easeInOut", delay: 2 }}
+        className="pointer-events-none absolute bottom-0 left-0 h-[600px] w-[600px] rounded-full bg-orange-500/10 blur-[120px]"
+        aria-hidden
+      />
 
-        <div className="mt-16 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          {images.map((img) => (
-            <div
-              key={img.id}
-              data-reveal
-              data-reveal-type="zoom"
-              className={`group relative cursor-pointer overflow-hidden rounded-2xl bg-stone-200 ${img.h}`}
-              style={{ minHeight: img.h === "row-span-2" ? "320px" : "152px" }}
+      <div className="relative z-10 mx-auto flex max-w-[1400px] flex-col gap-8 px-6 md:px-12">
+        <div className="flex flex-col gap-6">
+          
+          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+            <motion.h2
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.8, ease: CUBIC_BEZIER, delay: 0.1 }}
+              className="text-5xl font-medium leading-[0.9] tracking-tighter text-stone-100 md:text-[4.5rem]"
             >
-              <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-amber-100 to-stone-200 p-4">
-                <div className="text-center">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-200/60">
-                    <svg className="h-5 w-5 text-amber-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                    </svg>
-                  </div>
-                </div>
-              </div>
-              <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/60 via-transparent to-transparent p-4 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                <p className="font-display-italic text-sm italic text-amber-200">
-                  {img.caption}
-                </p>
-              </div>
-            </div>
-          ))}
+              Galeria
+              <br />
+              <span className="text-amber-400">Sete Quedas</span>
+            </motion.h2>
+
+            <motion.p
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.8, ease: CUBIC_BEZIER, delay: 0.2 }}
+              className="max-w-[520px] text-sm leading-relaxed text-stone-400 md:text-[15px]"
+            >
+              Um acervo vivo da capoeira angola — rodas, treinos, mestres e instrumentos.{" "}
+              <span className="text-stone-300">Arraste horizontalmente</span> e clique para expandir cada momento.
+            </motion.p>
+          </div>
+
+          <motion.div
+            initial={{ scaleX: 0 }}
+            whileInView={{ scaleX: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.8, ease: CUBIC_BEZIER, delay: 0.25 }}
+            className="h-px w-full origin-left bg-gradient-to-r from-amber-500/40 via-white/10 to-transparent"
+          />
         </div>
+
+        <InteractiveImageBentoGallery
+          imageItems={galleryImages}
+          title=""
+          description=""
+          className="!bg-transparent !px-0 !py-0"
+        />
       </div>
-    </ScrollReveal>
-  )
+    </section>
+  );
 }
