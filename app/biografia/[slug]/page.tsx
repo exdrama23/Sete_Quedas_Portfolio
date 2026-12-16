@@ -111,12 +111,12 @@ export default async function BiografiaPage({ params }: { params: Promise<{ slug
                 <Globe className="h-4 w-4" />
               </a>
             )}
-            <a
+            <Link
               href="/#mestres"
               className="ml-auto font-sans text-xs uppercase tracking-[2px] text-stone-500 transition-colors hover:text-amber-600"
             >
               Todos os mestres
-            </a>
+            </Link>
           </div>
         </div>
       </main>

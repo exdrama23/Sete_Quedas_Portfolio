@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useMemo } from "react"
+import { useRef, useMemo, useEffect } from "react"
 import { useFrame, useThree } from "@react-three/fiber"
 import * as THREE from "three"
 
@@ -61,7 +61,7 @@ export default function HeroShader() {
   const mouse = useRef(new THREE.Vector2(0, 0))
   const { gl, size } = useThree()
 
-  useMemo(() => {
+  useEffect(() => {
     const onMove = (e: PointerEvent) => {
       mouse.current.x = e.clientX / window.innerWidth
       mouse.current.y = 1 - e.clientY / window.innerHeight
@@ -78,10 +78,12 @@ export default function HeroShader() {
     [],
   )
 
+  /* eslint-disable react-hooks/immutability -- R3F uniforms are mutated every frame by design */
   useFrame(({ clock }) => {
     uniforms.uTime.value = clock.getElapsedTime()
     uniforms.uMouse.value.lerp(mouse.current, 0.04)
   })
+  /* eslint-enable react-hooks/immutability */
 
   return (
     <mesh ref={mesh} scale={[8, 6, 1]}>
