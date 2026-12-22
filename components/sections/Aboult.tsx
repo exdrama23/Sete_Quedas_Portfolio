@@ -72,7 +72,7 @@ export default function AboutSection() {
                 className="absolute bottom-8 left-8 right-8 z-20"
               >
                 <p className="font-serif text-2xl text-amber-50 leading-snug">
-                  "A maior força não está no golpe, mas na raiz que o sustenta."
+                  &ldquo;A maior força não está no golpe, mas na raiz que o sustenta.&rdquo;
                 </p>
                 <span className="text-xs font-bold uppercase tracking-widest mt-4 block text-amber-500">
                   — Mestre Coragem
@@ -125,7 +125,7 @@ export default function AboutSection() {
               viewport={{ once: true }}
               transition={{ duration: 1, ease: CUBIC_BEZIER }}
             >
-              Mas o legado do Mestre Coragem não se mede apenas em troféus. Através do projeto social <strong>"Gingando para a Vida"</strong>, que acolhe dezenas de jovens da comunidade, a capoeira exige dedicação escolar: a cada três meses os alunos devem apresentar seus boletins. Se as notas caem, o treino é suspenso. Para a família Sete Quedas, o maior salto mortal é aquele que vence a desigualdade pela educação.
+              Mas o legado do Mestre Coragem não se mede apenas em troféus. Através do projeto social <strong>&ldquo;Gingando para a Vida&rdquo;</strong>, que acolhe dezenas de jovens da comunidade, a capoeira exige dedicação escolar: a cada três meses os alunos devem apresentar seus boletins. Se as notas caem, o treino é suspenso. Para a família Sete Quedas, o maior salto mortal é aquele que vence a desigualdade pela educação.
             </motion.p>
 
             <motion.div

@@ -13,6 +13,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Filter,
+  Loader2,
   Tag as TagIcon,
 } from "lucide-react"
 
@@ -76,7 +77,10 @@ export type CalendarView = "month" | "week" | "day" | "agenda"
 
 export interface EventManagerProps {
   events: Event[]
-  onEventsChange: (events: Event[]) => void
+  onSave?: (event: Event) => Promise<void> | void
+  onDelete?: (id: string) => Promise<void> | void
+  canManage?: boolean
+  initialDate?: Date
   categories?: string[]
   className?: string
 }
@@ -108,6 +112,10 @@ function formatDate(date: Date): string {
 
 function isSameDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+}
+
+function getDateKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 }
 
 function getMonthMatrix(year: number, month: number): Date[][] {
@@ -143,51 +151,37 @@ function getWeekDays(date: Date): Date[] {
 // ---------------------------------------------------------------------------
 
 interface EventFormProps {
-  open: boolean
   onOpenChange: (open: boolean) => void
   initialEvent?: Event | null
-  onSave: (event: Event) => void
-  onDelete?: (id: string) => void
+  defaultDate?: string
+  onSave: (event: Event) => Promise<void>
+  onDelete?: (id: string) => Promise<void>
   categories: string[]
 }
 
-function EventDialog({ open, onOpenChange, initialEvent, onSave, onDelete, categories }: EventFormProps) {
-  const [title, setTitle] = React.useState("")
-  const [description, setDescription] = React.useState("")
-  const [date, setDate] = React.useState("")
-  const [start, setStart] = React.useState("19:00")
-  const [end, setEnd] = React.useState("20:30")
-  const [color, setColor] = React.useState<EventColor>("green")
-  const [category, setCategory] = React.useState("Iniciante")
-  const [tagsStr, setTagsStr] = React.useState("")
+function EventDialog({ onOpenChange, initialEvent, defaultDate, onSave, onDelete, categories }: EventFormProps) {
+  const [title, setTitle] = React.useState(initialEvent?.title ?? "")
+  const [description, setDescription] = React.useState(initialEvent?.description ?? "")
+  const [date, setDate] = React.useState(() =>
+    initialEvent ? getDateKey(initialEvent.startTime) : defaultDate ?? getDateKey(new Date()),
+  )
+  const [start, setStart] = React.useState(() =>
+    initialEvent ? formatTime(initialEvent.startTime) : "19:00",
+  )
+  const [end, setEnd] = React.useState(() =>
+    initialEvent ? formatTime(initialEvent.endTime) : "20:30",
+  )
+  const [color, setColor] = React.useState<EventColor>(initialEvent?.color ?? "green")
+  const [category, setCategory] = React.useState(
+    initialEvent?.category ?? categories[0] ?? "Iniciante",
+  )
+  const [tagsStr, setTagsStr] = React.useState(initialEvent?.tags.join(", ") ?? "")
+  const [saving, setSaving] = React.useState(false)
+  const [formError, setFormError] = React.useState<string | null>(null)
 
-  // Sync form state when dialog opens or editing event changes
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  React.useEffect(() => {
-    if (initialEvent) {
-      setTitle(initialEvent.title)
-      setDescription(initialEvent.description)
-      setDate(initialEvent.startTime.toISOString().slice(0, 10))
-      setStart(formatTime(initialEvent.startTime))
-      setEnd(formatTime(initialEvent.endTime))
-      setColor(initialEvent.color)
-      setCategory(initialEvent.category)
-      setTagsStr(initialEvent.tags.join(", "))
-    } else {
-      const today = new Date().toISOString().slice(0, 10)
-      setTitle("")
-      setDescription("")
-      setDate(today)
-      setStart("19:00")
-      setEnd("20:30")
-      setColor("green")
-      setCategory(categories[0] ?? "Iniciante")
-      setTagsStr("")
-    }
-  }, [initialEvent, open, categories])
-
-  const handleSave = () => {
-    if (!title.trim() || !date) return
+  const handleSave = async () => {
+    if (!title.trim() || !date || saving) return
+    setFormError(null)
     const [sh, sm] = start.split(":").map(Number)
     const [eh, em] = end.split(":").map(Number)
     const startTime = new Date(`${date}T00:00:00`)
@@ -195,7 +189,6 @@ function EventDialog({ open, onOpenChange, initialEvent, onSave, onDelete, categ
     const endTime = new Date(`${date}T00:00:00`)
     endTime.setHours(eh, em, 0, 0)
     if (endTime <= startTime) {
-      endTime.setDate(endTime.getDate() + 0)
       endTime.setHours(sh + 1, sm, 0, 0)
     }
     const ev: Event = {
@@ -211,12 +204,34 @@ function EventDialog({ open, onOpenChange, initialEvent, onSave, onDelete, categ
         .map((t) => t.trim())
         .filter(Boolean),
     }
-    onSave(ev)
-    onOpenChange(false)
+
+    setSaving(true)
+    try {
+      await onSave(ev)
+      onOpenChange(false)
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "Não foi possível salvar a aula.")
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleDelete = async () => {
+    if (!initialEvent || !onDelete || saving) return
+    setFormError(null)
+    setSaving(true)
+    try {
+      await onDelete(initialEvent.id)
+      onOpenChange(false)
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "Não foi possível excluir a aula.")
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open onOpenChange={onOpenChange}>
       <DialogContent className="bg-[#1a1a1d] border-white/10 text-stone-200 max-h-[90vh] overflow-y-auto sm:max-w-[520px]">
         <DialogHeader>
           <DialogTitle className="text-stone-100">{initialEvent ? "Editar aula" : "Nova aula"}</DialogTitle>
@@ -330,24 +345,43 @@ function EventDialog({ open, onOpenChange, initialEvent, onSave, onDelete, categ
           </div>
         </div>
 
+        {formError && (
+          <p
+            role="alert"
+            className="rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm text-red-300"
+          >
+            {formError}
+          </p>
+        )}
+
         <DialogFooter className="gap-2 sm:gap-0">
           {initialEvent && onDelete && (
             <Button
               type="button"
               variant="destructive"
-              onClick={() => {
-                onDelete(initialEvent.id)
-                onOpenChange(false)
-              }}
+              onClick={() => void handleDelete()}
+              disabled={saving}
               className="mr-auto gap-2"
             >
-              <Trash2 className="h-4 w-4" /> Excluir
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} Excluir
             </Button>
           )}
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="border-white/10 bg-white/[0.04] text-stone-300 hover:bg-white/10 hover:text-stone-100">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={saving}
+            className="border-white/10 bg-white/[0.04] text-stone-300 hover:bg-white/10 hover:text-stone-100"
+          >
             Cancelar
           </Button>
-          <Button type="button" onClick={handleSave} className="bg-amber-500 text-zinc-900 hover:bg-amber-400 font-medium">
+          <Button
+            type="button"
+            onClick={() => void handleSave()}
+            disabled={saving}
+            className="gap-2 bg-amber-500 text-zinc-900 hover:bg-amber-400 font-medium"
+          >
+            {saving && <Loader2 className="h-4 w-4 animate-spin" />}
             {initialEvent ? "Salvar" : "Criar aula"}
           </Button>
         </DialogFooter>
@@ -383,15 +417,18 @@ function EventChip({ event, onClick, compact }: { event: Event; onClick?: (e: Re
 // Main Component
 // ---------------------------------------------------------------------------
 
-export function EventManager({ events, onEventsChange, categories = ["Iniciante", "Intermediario", "Avancado", "Livre", "Todos"], className }: EventManagerProps) {
+export function EventManager({ events, onSave, onDelete, canManage = false, initialDate, categories = ["Iniciante", "Intermediario", "Avancado", "Livre", "Todos"], className }: EventManagerProps) {
   const [view, setView] = React.useState<CalendarView>("week")
-  const [cursor, setCursor] = React.useState<Date>(() => new Date("2026-07-01T12:00:00"))
+  const [cursor, setCursor] = React.useState<Date>(() => initialDate ?? new Date("2026-07-01T12:00:00"))
   const [search, setSearch] = React.useState("")
   const [categoryFilter, setCategoryFilter] = React.useState<string>("Todos")
   const [colorFilter, setColorFilter] = React.useState<EventColor | "all">("all")
   const [dialogOpen, setDialogOpen] = React.useState(false)
   const [editing, setEditing] = React.useState<Event | null>(null)
+  const [createDate, setCreateDate] = React.useState<string | null>(null)
   const [selectedEvent, setSelectedEvent] = React.useState<Event | null>(null)
+  const [detailError, setDetailError] = React.useState<string | null>(null)
+  const [deletingId, setDeletingId] = React.useState<string | null>(null)
 
   const filtered = React.useMemo(() => {
     return events.filter((e) => {
@@ -406,48 +443,45 @@ export function EventManager({ events, onEventsChange, categories = ["Iniciante"
     })
   }, [events, categoryFilter, colorFilter, search])
 
-  const handleSave = (ev: Event) => {
-    const exists = events.some((e) => e.id === ev.id)
-    if (exists) {
-      onEventsChange(events.map((e) => (e.id === ev.id ? ev : e)))
-    } else {
-      onEventsChange([...events, ev])
+  const handleSave = async (ev: Event) => {
+    if (!canManage || !onSave) {
+      throw new Error("Você não tem permissão para alterar a agenda.")
     }
+    await onSave(ev)
   }
 
-  const handleDelete = (id: string) => {
-    onEventsChange(events.filter((e) => e.id !== id))
-    setSelectedEvent(null)
+  const handleDelete = async (id: string) => {
+    if (!canManage || !onDelete) {
+      throw new Error("Você não tem permissão para excluir aulas.")
+    }
+    await onDelete(id)
+  }
+
+  const handleDeleteFromDetail = async () => {
+    if (!selectedEvent) return
+    setDetailError(null)
+    setDeletingId(selectedEvent.id)
+    try {
+      await handleDelete(selectedEvent.id)
+      setSelectedEvent(null)
+    } catch (error) {
+      setDetailError(error instanceof Error ? error.message : "Não foi possível excluir a aula.")
+    } finally {
+      setDeletingId(null)
+    }
   }
 
   const openCreate = (date?: Date) => {
+    if (!canManage) return
     setEditing(null)
-    if (date) {
-      const iso = date.toISOString().slice(0, 10)
-      // prefill via editing hack: create temp event for dialog
-      setEditing({
-        id: "",
-        title: "",
-        description: "",
-        startTime: new Date(`${iso}T19:00:00`),
-        endTime: new Date(`${iso}T20:30:00`),
-        color: "green",
-        category: categories[0] ?? "Iniciante",
-        tags: [],
-      } as unknown as Event)
-      // Immediately clear id to trigger create mode but keep date
-      setTimeout(() => {
-        setEditing((prev) => (prev ? { ...prev, id: "" } as Event : null))
-      }, 0)
-      // Simpler: just open dialog without editing, dialog will use today otherwise
-      // We'll manually set date in dialog via prop? For now open empty and user picks date.
-      setEditing(null)
-    }
+    setCreateDate(date ? getDateKey(date) : null)
     setDialogOpen(true)
   }
 
   const openEdit = (ev: Event) => {
+    if (!canManage) return
     setEditing(ev)
+    setCreateDate(null)
     setDialogOpen(true)
   }
 
@@ -467,7 +501,7 @@ export function EventManager({ events, onEventsChange, categories = ["Iniciante"
   const eventsByDate = React.useMemo(() => {
     const map = new Map<string, Event[]>()
     filtered.forEach((e) => {
-      const key = e.startTime.toISOString().slice(0, 10)
+      const key = getDateKey(e.startTime)
       if (!map.has(key)) map.set(key, [])
       map.get(key)!.push(e)
     })
@@ -489,7 +523,7 @@ export function EventManager({ events, onEventsChange, categories = ["Iniciante"
         </div>
       ))}
       {monthMatrix.flat().map((date, idx) => {
-        const key = date.toISOString().slice(0, 10)
+        const key = getDateKey(date)
         const dayEvents = eventsByDate.get(key) ?? []
         const isCurrentMonth = date.getMonth() === cursor.getMonth()
         const isToday = isSameDay(date, new Date())
@@ -587,7 +621,7 @@ export function EventManager({ events, onEventsChange, categories = ["Iniciante"
 
         {/* Days columns */}
         {weekDays.map((day) => {
-          const key = day.toISOString().slice(0, 10)
+          const key = getDateKey(day)
           const dayEvents = eventsByDate.get(key) ?? []
           return (
             <div key={key} className="relative border-r border-white/5 last:border-0">
@@ -628,7 +662,7 @@ export function EventManager({ events, onEventsChange, categories = ["Iniciante"
   )
 
   const renderDay = () => {
-    const key = cursor.toISOString().slice(0, 10)
+    const key = getDateKey(cursor)
     const dayEvents = eventsByDate.get(key) ?? []
     return (
       <div className="border border-white/10 rounded-xl overflow-hidden bg-[#121214]">
@@ -684,9 +718,11 @@ export function EventManager({ events, onEventsChange, categories = ["Iniciante"
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#121214]/80 backdrop-blur-[1px]">
               <CalendarIcon className="h-8 w-8 text-stone-600" />
               <p className="text-sm text-stone-500">Nenhuma aula neste dia</p>
-              <Button size="sm" onClick={() => openCreate(cursor)} className="bg-amber-500 text-zinc-900 hover:bg-amber-400 gap-2">
-                <Plus className="h-4 w-4" /> Criar aula
-              </Button>
+              {canManage && (
+                <Button size="sm" onClick={() => openCreate(cursor)} className="bg-amber-500 text-zinc-900 hover:bg-amber-400 gap-2">
+                  <Plus className="h-4 w-4" /> Criar aula
+                </Button>
+              )}
             </div>
           )}
         </div>
@@ -708,7 +744,9 @@ export function EventManager({ events, onEventsChange, categories = ["Iniciante"
         <div className="border border-white/10 rounded-xl p-12 text-center bg-[#121214]">
           <CalendarIcon className="h-10 w-10 text-stone-600 mx-auto mb-3" />
           <p className="text-stone-400">Nenhuma aula encontrada</p>
-          <p className="text-xs text-stone-600 mt-1">Tente ajustar filtros ou criar uma nova aula.</p>
+          <p className="text-xs text-stone-600 mt-1">
+            {canManage ? "Tente ajustar filtros ou criar uma nova aula." : "Tente ajustar os filtros de busca."}
+          </p>
         </div>
       )
     }
@@ -872,12 +910,16 @@ export function EventManager({ events, onEventsChange, categories = ["Iniciante"
               ))}
             </div>
 
-            <Button onClick={() => openCreate(cursor)} className="gap-2 bg-amber-500 text-zinc-900 hover:bg-amber-400 font-medium hidden sm:flex">
-              <Plus className="h-4 w-4" /> Nova aula
-            </Button>
-            <Button onClick={() => openCreate(cursor)} size="icon" className="sm:hidden bg-amber-500 text-zinc-900 hover:bg-amber-400">
-              <Plus className="h-4 w-4" />
-            </Button>
+            {canManage && (
+              <>
+                <Button onClick={() => openCreate(cursor)} className="gap-2 bg-amber-500 text-zinc-900 hover:bg-amber-400 font-medium hidden sm:flex">
+                  <Plus className="h-4 w-4" /> Nova aula
+                </Button>
+                <Button onClick={() => openCreate(cursor)} size="icon" className="sm:hidden bg-amber-500 text-zinc-900 hover:bg-amber-400">
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </>
+            )}
           </div>
         </div>
 
@@ -927,7 +969,15 @@ export function EventManager({ events, onEventsChange, categories = ["Iniciante"
       </AnimatePresence>
 
       {/* Event detail dialog */}
-      <Dialog open={!!selectedEvent} onOpenChange={(o) => !o && setSelectedEvent(null)}>
+      <Dialog
+        open={!!selectedEvent}
+        onOpenChange={(o) => {
+          if (!o) {
+            setSelectedEvent(null)
+            setDetailError(null)
+          }
+        }}
+      >
         <DialogContent className="bg-[#1a1a1d] border-white/10 text-stone-200 sm:max-w-[480px]">
           {selectedEvent && (
             <>
@@ -962,23 +1012,52 @@ export function EventManager({ events, onEventsChange, categories = ["Iniciante"
                   </div>
                 )}
               </div>
+              {detailError && (
+                <p
+                  role="alert"
+                  className="rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm text-red-300"
+                >
+                  {detailError}
+                </p>
+              )}
               <DialogFooter className="gap-2">
-                <Button variant="outline" onClick={() => setSelectedEvent(null)} className="border-white/10 bg-white/[0.04] text-stone-300 hover:bg-white/10">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setSelectedEvent(null)
+                    setDetailError(null)
+                  }}
+                  className="border-white/10 bg-white/[0.04] text-stone-300 hover:bg-white/10"
+                >
                   Fechar
                 </Button>
-                <Button variant="destructive" onClick={() => handleDelete(selectedEvent.id)} className="gap-2">
-                  <Trash2 className="h-4 w-4" /> Excluir
-                </Button>
-                <Button
-                  onClick={() => {
-                    const ev = selectedEvent
-                    setSelectedEvent(null)
-                    openEdit(ev)
-                  }}
-                  className="gap-2 bg-amber-500 text-zinc-900 hover:bg-amber-400"
-                >
-                  <Edit2 className="h-4 w-4" /> Editar
-                </Button>
+                {canManage && (
+                  <>
+                    <Button
+                      variant="destructive"
+                      onClick={() => void handleDeleteFromDetail()}
+                      disabled={deletingId === selectedEvent.id}
+                      className="gap-2"
+                    >
+                      {deletingId === selectedEvent.id ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-4 w-4" />
+                      )}{" "}
+                      Excluir
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        const ev = selectedEvent
+                        setSelectedEvent(null)
+                        openEdit(ev)
+                      }}
+                      className="gap-2 bg-amber-500 text-zinc-900 hover:bg-amber-400"
+                    >
+                      <Edit2 className="h-4 w-4" /> Editar
+                    </Button>
+                  </>
+                )}
               </DialogFooter>
             </>
           )}
@@ -986,17 +1065,23 @@ export function EventManager({ events, onEventsChange, categories = ["Iniciante"
       </Dialog>
 
       {/* Create/Edit dialog */}
-      <EventDialog
-        open={dialogOpen}
-        onOpenChange={(o) => {
-          setDialogOpen(o)
-          if (!o) setEditing(null)
-        }}
-        initialEvent={editing && editing.id ? editing : null}
-        onSave={handleSave}
-        onDelete={handleDelete}
-        categories={categories.filter((c) => c !== "Todos")}
-      />
+      {dialogOpen && (
+        <EventDialog
+          key={editing?.id ?? `new-${createDate ?? "today"}`}
+          onOpenChange={(o) => {
+            setDialogOpen(o)
+            if (!o) {
+              setEditing(null)
+              setCreateDate(null)
+            }
+          }}
+          initialEvent={editing && editing.id ? editing : null}
+          defaultDate={createDate ?? undefined}
+          onSave={handleSave}
+          onDelete={canManage ? handleDelete : undefined}
+          categories={categories.filter((c) => c !== "Todos")}
+        />
+      )}
     </div>
   )
 }

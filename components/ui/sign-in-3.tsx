@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { EyeIcon, EyeOffIcon, StarIcon, UserIcon } from "lucide-react"
 
 import { AvatarPhoto } from "@/components/ui/sign-in-3-utils/avatar"
@@ -19,6 +20,8 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/sign-in-3-utils/input-group"
+import { useAuth } from "@/components/providers/AuthProvider"
+import { ROLE_HOME, type PublicUser } from "@/lib/auth/types"
 import { FancyButton } from "@/components/ui/fancy-button"
 import { Icons } from "@/components/ui/sign-in-3-utils/icons"
 
@@ -33,16 +36,51 @@ const providers: SocialProvider[] = [
   { label: "GitHub", icon: Icons.GitHub },
 ]
 
-export function SignIn() {
+export function SignIn({ redirectTo }: { redirectTo?: string }) {
   const id = useId()
+  const router = useRouter()
+  const { setUser } = useAuth()
   const [showPassword, setShowPassword] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  // TODO(integração): ao conectar o backend, troque este stub pela chamada real,
-  // ex.: const res = await fetch("/api/auth/login", { method: "POST", body: ... })
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setSubmitted(true)
+    setError(null)
+    setSubmitting(true)
+    const form = new FormData(event.currentTarget)
+
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: form.get("email"),
+          password: form.get("password"),
+        }),
+      })
+      const data = (await response.json().catch(() => null)) as
+        | { user?: PublicUser; error?: { message?: string } }
+        | null
+
+      if (!response.ok || !data?.user) {
+        setError(data?.error?.message ?? "Não foi possível entrar.")
+        return
+      }
+
+      setUser(data.user)
+      const safe =
+        redirectTo?.startsWith("/") &&
+        !redirectTo.startsWith("//") &&
+        !redirectTo.includes("\\")
+      router.replace(safe ? redirectTo! : ROLE_HOME[data.user.role])
+      router.refresh()
+    } catch {
+      setError("Falha de conexão. Tente novamente.")
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -128,17 +166,13 @@ export function SignIn() {
                   </FieldLabel>
                 </div>
 
-                <FancyButton type="submit" size="lg" className="mt-1 w-full">
-                  Entrar
+                <FancyButton type="submit" size="lg" className="mt-1 w-full" disabled={submitting}>
+                  {submitting ? "Entrando..." : "Entrar"}
                 </FancyButton>
 
-                {submitted && (
-                  <p
-                    role="status"
-                    aria-live="polite"
-                    className="text-center text-xs text-muted-foreground"
-                  >
-                    Tela de demonstração: a autenticação será conectada ao backend.
+                {error && (
+                  <p role="alert" className="text-center text-xs text-destructive">
+                    {error}
                   </p>
                 )}
               </FieldGroup>

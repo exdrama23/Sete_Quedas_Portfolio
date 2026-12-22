@@ -3,12 +3,16 @@
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { LogOut } from "lucide-react"
 import { navItems } from "@/data/navigation"
+import { useAuth } from "@/components/providers/AuthProvider"
+import { ROLE_HOME } from "@/lib/auth/types"
 
 export default function Navigation() {
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const pathname = usePathname()
+  const { user, loading, logout } = useAuth()
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 60)
@@ -28,6 +32,11 @@ export default function Navigation() {
   // Páginas de fundo claro (ex.: Raízes) precisam de navegação escura.
   const onLightPage = pathname === "/raizes"
   const lightNav = onLightPage && !scrolled
+
+  const handleLogout = () => {
+    setOpen(false)
+    void logout()
+  }
 
   return (
     <>
@@ -50,7 +59,7 @@ export default function Navigation() {
             CAPOEIRA SETE QUEDAS
           </Link>
 
-          <div className="hidden items-center gap-8 md:flex">
+          <div className="hidden items-center gap-5 lg:gap-7 md:flex">
             {navItems.map((item) => (
               <Link
                 key={item.id}
@@ -70,7 +79,7 @@ export default function Navigation() {
             ))}
             <Link
               href="/eventos"
-              className={`rounded-full border px-5 py-2 text-sm uppercase tracking-wider transition-colors ${
+              className={`rounded-full border px-4 py-2 text-sm uppercase tracking-wider transition-colors ${
                 lightNav
                   ? "border-amber-700/50 text-amber-700 hover:border-amber-600 hover:text-stone-900"
                   : "border-amber-700/50 text-amber-300 hover:border-amber-500 hover:text-amber-100"
@@ -78,6 +87,37 @@ export default function Navigation() {
             >
               Participe
             </Link>
+
+            {!loading && (
+              user ? (
+                <div className="flex items-center gap-2">
+                  <Link
+                    href={ROLE_HOME[user.role]}
+                    className="flex items-center gap-2 rounded-full bg-amber-500 px-4 py-2 text-sm font-semibold text-stone-950 transition-colors hover:bg-amber-400"
+                    title={`${user.name} • ${user.role === "PROFESSOR" ? "Professor" : "Aluno"}`}
+                  >
+                    <span className="max-w-24 truncate">{user.name.split(" ")[0]}</span>
+                    <span className="text-xs uppercase tracking-wider opacity-70">Painel</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-stone-700 text-stone-400 transition-colors hover:border-amber-600 hover:text-amber-400"
+                    aria-label="Sair"
+                    title="Sair"
+                  >
+                    <LogOut className="h-4 w-4" />
+                  </button>
+                </div>
+              ) : (
+                <Link
+                  href="/login"
+                  className="rounded-full bg-amber-500 px-5 py-2 text-sm font-semibold uppercase tracking-wider text-stone-950 transition-colors hover:bg-amber-400"
+                >
+                  Entrar
+                </Link>
+              )
+            )}
           </div>
 
           <button
@@ -138,15 +178,52 @@ export default function Navigation() {
         </div>
 
         <div
-          className={`flex flex-col gap-8 border-t border-stone-800 pt-8 transition-all duration-700 ${
+          className={`flex flex-col gap-4 border-t border-stone-800 pt-8 transition-all duration-700 ${
             open ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"
           }`}
           style={{ transitionDelay: open ? "500ms" : "0ms" }}
         >
+          {!loading && (
+            user ? (
+              <>
+                <div className="flex items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="truncate font-display text-lg text-amber-50">{user.name}</p>
+                    <p className="text-xs uppercase tracking-widest text-amber-500/80">
+                      {user.role === "PROFESSOR" ? "Professor" : "Aluno"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="flex items-center gap-2 rounded-full border border-stone-700 px-4 py-2 text-xs uppercase tracking-wider text-stone-300 transition-colors hover:border-amber-600 hover:text-amber-300"
+                  >
+                    <LogOut className="h-3.5 w-3.5" /> Sair
+                  </button>
+                </div>
+                <Link
+                  href={ROLE_HOME[user.role]}
+                  onClick={() => setOpen(false)}
+                  className="inline-flex w-fit items-center justify-center rounded-full bg-amber-500 px-8 py-4 text-sm font-bold uppercase tracking-wider text-stone-950 transition-transform hover:scale-105 active:scale-95"
+                >
+                  Ir para o painel
+                </Link>
+              </>
+            ) : (
+              <Link
+                href="/login"
+                onClick={() => setOpen(false)}
+                className="inline-flex w-fit items-center justify-center rounded-full bg-amber-500 px-8 py-4 text-sm font-bold uppercase tracking-wider text-stone-950 transition-transform hover:scale-105 active:scale-95"
+              >
+                Entrar
+              </Link>
+            )
+          )}
+
           <Link
             href="/eventos"
             onClick={() => setOpen(false)}
-            className="inline-flex w-fit items-center justify-center rounded-full bg-amber-500 px-8 py-4 text-sm font-bold uppercase tracking-wider text-stone-950 transition-transform hover:scale-105 active:scale-95"
+            className="inline-flex w-fit items-center justify-center rounded-full border border-amber-700/50 px-8 py-4 text-sm font-bold uppercase tracking-wider text-amber-300 transition-colors hover:border-amber-500 hover:text-amber-100"
           >
             Participe Agora
           </Link>

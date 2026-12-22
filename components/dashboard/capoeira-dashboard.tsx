@@ -35,6 +35,10 @@ import {
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { useAuth } from "@/components/providers/AuthProvider"
+import { apiFetch, readApiError } from "@/lib/api-client"
+import type { PublicUser } from "@/lib/auth/types"
+import type { CalendarEventDTO } from "@/lib/event-types"
 import { useLocalStorage } from "@/lib/use-local-storage"
 import ReadingMorphCard from "@/components/ui/reading-morph-card"
 import {
@@ -141,23 +145,6 @@ const img = (seed: string) => `https://picsum.photos/seed/${seed}/900/700`
 
 /* ------------------------------------------------------------------- seed */
 
-const SEED_STUDENTS: Student[] = [
-  { id: "s1", name: "Ana Beatriz", level: "Corda Verde", belt: "#4a8c3f", joined: "2023-02-11", status: "ativo" },
-  { id: "s2", name: "Bruno Lima", level: "Corda Azul", belt: "#3b82f6", joined: "2022-08-04", status: "ativo" },
-  { id: "s3", name: "Carla Souza", level: "Iniciante", belt: "#7c8a80", joined: "2025-01-19", status: "ativo" },
-  { id: "s4", name: "Diego Alves", level: "Corda Amarela", belt: "#eab308", joined: "2021-05-22", status: "ativo" },
-  { id: "s5", name: "Elisa Rocha", level: "Corda Crua", belt: "#c9b28a", joined: "2024-09-30", status: "ativo" },
-  { id: "s6", name: "Felipe Dias", level: "Corda Verde", belt: "#4a8c3f", joined: "2023-06-14", status: "inativo" },
-  { id: "s7", name: "Gabriela Nunes", level: "Corda Azul", belt: "#3b82f6", joined: "2022-11-08", status: "ativo" },
-  { id: "s8", name: "Henrique Melo", level: "Iniciante", belt: "#7c8a80", joined: "2025-03-02", status: "ativo" },
-]
-
-const SEED_CAL_EVENTS: CalEvent[] = [
-  { id: "c1", date: "", time: "19:00", title: "Aula de iniciação", type: "aula" },
-  { id: "c2", date: "", time: "20:30", title: "Ensaio de bateria", type: "ensaio" },
-  { id: "c3", date: "", time: "17:00", title: "Roda aberta na praça", type: "roda" },
-]
-
 const SEED_USERS: AdminUser[] = [
   { id: "u1", name: "Mestre João", username: "mestre.joao", password: "capoeira123", role: "admin", tabs: TABS.map((t) => t.id), active: true },
   { id: "u2", name: "Contramestra Bia", username: "bia.prof", password: "roda2026", role: "professor", tabs: ["visao", "calendario", "usuarios", "chat", "eventos", "musicas"], active: true },
@@ -208,6 +195,33 @@ const fmtLong = (s: string) => {
   if (!s) return "—"
   const d = parseISO(s)
   return `${String(d.getDate()).padStart(2, "0")} ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getFullYear()}`
+}
+
+/* -------------------------------------------------------------------- api */
+
+function toStudent(user: PublicUser): Student {
+  // O banco ainda não guarda corda/nível: todos aparecem como "Iniciante".
+  return {
+    id: user.id,
+    name: user.name,
+    level: "Iniciante",
+    belt: BELT_COLOR.Iniciante,
+    joined: user.createdAt.slice(0, 10),
+    status: user.active ? "ativo" : "inativo",
+  }
+}
+
+const CAL_TYPES: CalEvent["type"][] = ["aula", "roda", "evento", "ensaio"]
+
+function toCalEvent(dto: CalendarEventDTO): CalEvent {
+  const start = new Date(dto.startTime)
+  return {
+    id: dto.id,
+    date: iso(start),
+    time: start.toTimeString().slice(0, 5),
+    title: dto.title,
+    type: CAL_TYPES.find((t) => dto.tags.includes(t)) ?? "aula",
+  }
 }
 
 /* ------------------------------------------------------------------ styles */
@@ -1342,10 +1356,11 @@ export default function CapoeiraDashboard() {
   const [dialog, setDialog] = useState<DialogState>(null)
   const [toast, setToast] = useState<{ id: string; msg: string } | null>(null)
 
-  const [students] = useLocalStorage<Student[]>("cp-students", SEED_STUDENTS)
+  const { logout } = useAuth()
+  const [students, setStudents] = useState<Student[]>([])
   const [images, setImages] = useLocalStorage<GalleryImage[]>(SITE_KEYS.gallery, DEFAULT_GALLERY)
   const [landing, setLanding] = useLocalStorage<LandingContent>(SITE_KEYS.landing, DEFAULT_LANDING)
-  const [calEvents, setCalEvents] = useLocalStorage<CalEvent[]>("cp-cal-events", SEED_CAL_EVENTS)
+  const [calEvents, setCalEvents] = useState<CalEvent[]>([])
   const [users, setUsers] = useLocalStorage<AdminUser[]>("cp-users", SEED_USERS)
   const [conversations, setConversations] = useLocalStorage<Conversation[]>("cp-conversations", SEED_CONVERSATIONS)
   const [posts, setPosts] = useLocalStorage<EventPost[]>(SITE_KEYS.events, DEFAULT_EVENTS)
@@ -1366,6 +1381,59 @@ export default function CapoeiraDashboard() {
   const say = (msg: string) => {
     setToast({ id: uid(), msg })
     window.setTimeout(() => setToast((t) => (t && t.msg === msg ? null : t)), 2600)
+  }
+
+  // Alunos e agenda vêm do backend.
+  useEffect(() => {
+    let active = true
+    const load = async <T,>(url: string): Promise<T> => {
+      const response = await apiFetch(url)
+      if (!response.ok) throw new Error(await readApiError(response))
+      return (await response.json()) as T
+    }
+    Promise.all([
+      load<{ students: PublicUser[] }>("/api/professor/alunos"),
+      load<{ events: CalendarEventDTO[] }>("/api/eventos"),
+    ])
+      .then(([a, b]) => {
+        if (!active) return
+        setStudents(a.students.map(toStudent))
+        setCalEvents(b.events.map(toCalEvent))
+      })
+      .catch((e: Error) => {
+        if (active) setToast({ id: uid(), msg: e.message })
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const addCalEvent = async (v: Omit<CalEvent, "id">) => {
+    const start = new Date(`${v.date}T${v.time || "19:00"}:00`)
+    const response = await apiFetch("/api/eventos", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: v.title,
+        startTime: start.toISOString(),
+        endTime: new Date(start.getTime() + 60 * 60 * 1000).toISOString(),
+        color: "green",
+        category: "Livre",
+        tags: [v.type],
+      }),
+    })
+    if (!response.ok) return say(await readApiError(response))
+    const data = (await response.json()) as { event: CalendarEventDTO }
+    setCalEvents((l) => [...l, toCalEvent(data.event)])
+    say("Evento adicionado ao calendário")
+  }
+
+  const removeCalEvent = async (id: string) => {
+    const response = await apiFetch(`/api/eventos/${id}`, { method: "DELETE" })
+    if (!response.ok) return say(await readApiError(response))
+    setCalEvents((l) => l.filter((e) => e.id !== id))
+    say("Evento removido")
+    clearSelection()
   }
 
   const go = (t: TabId) => {
@@ -1452,7 +1520,7 @@ export default function CapoeiraDashboard() {
       onEditPerms={(user) => setDialog({ type: "perms", user })}
       onToggleUserActive={(id) => setUsers((l) => l.map((x) => (x.id === id ? { ...x, active: !x.active } : x)))}
       onRemoveUser={(id) => { setUsers((l) => l.filter((x) => x.id !== id)); clearSelection() }}
-      onRemoveCalEvent={(id) => { setCalEvents((l) => l.filter((e) => e.id !== id)); say("Evento removido"); clearSelection() }}
+      onRemoveCalEvent={(id) => void removeCalEvent(id)}
     />
   )
 
@@ -1490,7 +1558,7 @@ export default function CapoeiraDashboard() {
                 <p className="truncate text-[11px]" style={{ color: "var(--cp-faint)" }}>Administrador</p>
               </div>
             </div>
-            <button type="button" className="cp-nav-item mt-2 !py-2 text-[12.5px]" onClick={() => say("Sessão encerrada (demo)")}>
+            <button type="button" className="cp-nav-item mt-2 !py-2 text-[12.5px]" onClick={() => void logout()}>
               <LogOut className="size-4" /> Sair
             </button>
           </div>
@@ -1656,9 +1724,8 @@ export default function CapoeiraDashboard() {
               date={dialog.date}
               onCancel={() => setDialog(null)}
               onSave={(v) => {
-                setCalEvents((l) => [...l, { id: uid(), ...v }])
+                void addCalEvent(v)
                 setDialog(null)
-                say("Evento adicionado ao calendário")
               }}
             />
           </Modal>

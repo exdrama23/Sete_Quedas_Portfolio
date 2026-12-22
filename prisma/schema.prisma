@@ -1,0 +1,57 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  PROFESSOR
+  ALUNO
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(ALUNO)
+  active       Boolean  @default(true)
+  tokenVersion Int      @default(0)
+
+  professorId String?
+  professor   User?   @relation("ProfessorStudents", fields: [professorId], references: [id], onDelete: SetNull)
+  students    User[]  @relation("ProfessorStudents")
+  events      ClassEvent[] @relation("ProfessorEvents")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([professorId])
+  @@index([role])
+}
+
+model ClassEvent {
+  id          String   @id @default(cuid())
+  title       String
+  description String   @default("")
+  startTime   DateTime
+  endTime     DateTime
+  color       String   @default("green")
+  category    String   @default("Iniciante")
+  tags        String[] @default([])
+
+  professorId String
+  professor   User   @relation("ProfessorEvents", fields: [professorId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([professorId, startTime])
+}
