@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { mestres } from "@/data/mestres";
+import { optimizedImage } from "@/lib/image";
 
 const SPREAD = 0.53
 const CARD_SIZE = 1.7
@@ -26,7 +27,8 @@ const PRESET_META: Record<number, { scale: number; z: number; brightness: number
 
 function toImageUrl(image?: string) {
   if (!image) return FALLBACK_IMAGE;
-  return image.startsWith("http") ? image : `https://res.cloudinary.com/${image}`;
+  const url = image.startsWith("http") ? image : `https://res.cloudinary.com/${image}`;
+  return optimizedImage(url, 900);
 }
 
 const getRelativePosition = (index: number, activeIndex: number, total: number) => {
@@ -51,6 +53,43 @@ export default function Mestres() {
   const cursorRef = useRef<HTMLDivElement>(null!)
   const [cursorVisible, setCursorVisible] = useState(false)
   const frameRef = useRef<number>(0)
+  const sectionRef = useRef<HTMLElement>(null)
+  const [inView, setInView] = useState(false)
+  const [pageVisible, setPageVisible] = useState(true)
+  const [motionAllowed, setMotionAllowed] = useState(false)
+  const [finePointer, setFinePointer] = useState(false)
+
+  useEffect(() => {
+    const section = sectionRef.current
+    if (!section) return
+
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { threshold: 0.15 },
+    )
+    observer.observe(section)
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const pointer = window.matchMedia("(pointer: fine)")
+    const sync = () => {
+      setMotionAllowed(!reduced.matches)
+      setFinePointer(pointer.matches)
+      setPageVisible(!document.hidden)
+    }
+    sync()
+
+    const onVisibility = () => setPageVisible(!document.hidden)
+    reduced.addEventListener("change", sync)
+    pointer.addEventListener("change", sync)
+    document.addEventListener("visibilitychange", onVisibility)
+
+    return () => {
+      observer.disconnect()
+      reduced.removeEventListener("change", sync)
+      pointer.removeEventListener("change", sync)
+      document.removeEventListener("visibilitychange", onVisibility)
+    }
+  }, [])
 
   useEffect(() => {
     const update = () => setVw(window.innerWidth)
@@ -60,12 +99,15 @@ export default function Mestres() {
   }, [])
 
   useEffect(() => {
+    // autoplay só com o carrossel visível, aba ativa e sem reduced-motion
+    if (!inView || !pageVisible || !motionAllowed) return
+
     const intervalId = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % total)
     }, AUTO_ADVANCE_MS)
 
     return () => window.clearInterval(intervalId)
-  }, [total])
+  }, [total, inView, pageVisible, motionAllowed])
 
   const next = useCallback(() => {
     setActiveIndex((prev) => (prev + 1) % total);
@@ -97,7 +139,8 @@ export default function Mestres() {
   }, [])
 
   useEffect(() => {
-    if (!cursorVisible) {
+    // cursor magnético: só em ponteiro fino, com movimento permitido e card visível
+    if (!cursorVisible || !finePointer || !motionAllowed) {
       currentRef.current = { x: 0, y: 0 }
       return
     }
@@ -111,7 +154,7 @@ export default function Mestres() {
     }
     frameRef.current = requestAnimationFrame(animate)
     return () => cancelAnimationFrame(frameRef.current)
-  }, [cursorVisible])
+  }, [cursorVisible, finePointer, motionAllowed])
 
   const getPreset = useCallback((relPos: number) => {
     const meta = PRESET_META[relPos]
@@ -158,6 +201,7 @@ export default function Mestres() {
 
   return (
     <section
+      ref={sectionRef}
       id="mestres" 
       className="relative flex min-h-[70vh] md:min-h-[80vh] w-full items-center justify-center overflow-hidden bg-white"
       aria-roledescription="carousel"
@@ -179,7 +223,7 @@ export default function Mestres() {
                 key={mestre.id}
                 className={`absolute top-1/2 flex items-center justify-center overflow-hidden ${isActive ? 'cursor-none' : 'cursor-pointer'} shadow-2xl`}
                 onMouseMove={(e) => { if (isActive) handleMouseMove(e) }}
-                onMouseEnter={() => setCursorVisible(isActive)}
+                onMouseEnter={() => { if (isActive && finePointer) setCursorVisible(true) }}
                 onMouseLeave={() => setCursorVisible(false)}
                 initial={false}
                 animate={{
@@ -207,6 +251,8 @@ export default function Mestres() {
                 <motion.img
                   src={toImageUrl(mestre.image)}
                   alt={mestre.name}
+                  loading="lazy"
+                  decoding="async"
                   className="absolute inset-0 h-full w-full object-cover"
                   animate={{
                     filter: `brightness(${preset.brightness})`,

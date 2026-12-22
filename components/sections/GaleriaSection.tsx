@@ -1,16 +1,41 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 
 import InteractiveImageBentoGallery from "@/components/ui/bento-gallery";
-import { galleryImages } from "@/data/gallery";
+import { useSiteGallery } from "@/lib/use-site-content";
 
 const CUBIC_BEZIER = [0.22, 1, 0.36, 1] as const;
 
 const HORIZONTAL_SCROLL_VH = 300;
 
+const SPAN_CYCLE = [
+  "md:col-span-2 md:row-span-2",
+  "md:col-span-1 md:row-span-1",
+  "md:col-span-1 md:row-span-1",
+  "md:col-span-1 md:row-span-2",
+  "md:col-span-1 md:row-span-1",
+  "md:col-span-2 md:row-span-1",
+] as const;
+
 export default function GaleriaSection() {
+  const gallery = useSiteGallery();
+  const galleryItems = useMemo(
+    () =>
+      gallery
+        .filter((g) => g.visible)
+        .map((g, i) => ({
+          id: g.id,
+          title: g.alt,
+          desc: `${g.category} • Sete Quedas`,
+          url: g.src,
+          span: SPAN_CYCLE[i % SPAN_CYCLE.length],
+          category: g.category,
+        })),
+    [gallery],
+  );
+
   const horizontalRef = useRef<HTMLDivElement>(null);
   const galleryRef = useRef<HTMLDivElement>(null);
 
@@ -90,17 +115,22 @@ export default function GaleriaSection() {
         className="relative"
         style={{ height: isMobile ? "auto" : `${HORIZONTAL_SCROLL_VH}vh` }}
       >
-        <motion.div
-          animate={{ scale: [1, 1.2, 1], opacity: [0.15, 0.3, 0.15] }}
-          transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
-          className="pointer-events-none absolute right-1/4 top-0 h-[800px] w-[800px] rounded-full bg-amber-500/10 blur-[120px]"
+        {/* brilhos baratos: gradientes no lugar de blur de 120px */}
+        <div
           aria-hidden="true"
+          className="pointer-events-none absolute right-1/4 top-0 h-[800px] w-[800px]"
+          style={{
+            background:
+              "radial-gradient(circle at center, rgba(245,158,11,0.10), transparent 65%)",
+          }}
         />
-        <motion.div
-          animate={{ scale: [1, 1.15, 1], opacity: [0.08, 0.18, 0.08] }}
-          transition={{ duration: 12, repeat: Infinity, ease: "easeInOut", delay: 2 }}
-          className="pointer-events-none absolute bottom-0 left-0 h-[600px] w-[600px] rounded-full bg-orange-500/10 blur-[120px]"
+        <div
           aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-0 h-[600px] w-[600px]"
+          style={{
+            background:
+              "radial-gradient(circle at center, rgba(249,115,22,0.08), transparent 65%)",
+          }}
         />
 
         <div className="relative md:sticky top-0 flex md:h-screen w-full flex-col pt-8 md:pt-32 overflow-hidden pb-16 md:pb-0">
@@ -111,7 +141,7 @@ export default function GaleriaSection() {
           >
             <div className="w-full md:w-[180vw] lg:w-[2200px]">
               <InteractiveImageBentoGallery
-                imageItems={galleryImages}
+                imageItems={galleryItems}
                 title=""
                 description=""
                 className="!bg-transparent !px-0 !py-0 w-full"

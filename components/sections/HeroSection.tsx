@@ -1,6 +1,9 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion } from "framer-motion"
+
+import { useSiteLanding } from "@/lib/use-site-content";
+import { optimizedImage } from "@/lib/image";
 
 const CUBIC_BEZIER = [0.76, 0, 0.24, 1] as const;
 
@@ -33,6 +36,7 @@ const fadeUpVariants = {
 };
 
 export default function HeroSection() {
+  const content = useSiteLanding()
   return (
     <header className="relative min-h-screen w-full overflow-hidden bg-stone-950">
 
@@ -43,8 +47,10 @@ export default function HeroSection() {
         transition={{ duration: 2, ease: "easeOut" }}
       >
         <img
-          src="https://res.cloudinary.com/dtskn1ns3/image/upload/v1782936682/background4_qhgd09.png"
+          src={optimizedImage(content.heroImage, 1600)}
           alt="Capoeira Sete Quedas"
+          fetchPriority="high"
+          decoding="async"
           className="h-full w-full object-cover object-center brightness-50 contrast-110 saturate-75"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-stone-950 via-stone-950/70 to-transparent" />
@@ -63,14 +69,14 @@ export default function HeroSection() {
               variants={textRevealVariants}
               className="text-sm font-medium uppercase tracking-[0.3em] text-amber-600 origin-left"
             >
-              Arte &bull; Luta &bull; Tradição
+              {content.heroKicker}
             </motion.p>
           </div>
 
           <h1 className="font-display text-7xl font-bold leading-[0.95] tracking-tighter text-amber-50 md:text-[8rem] flex flex-col">
             <div className="overflow-hidden pb-4 -mb-4">
               <motion.span variants={textRevealVariants} className="block origin-bottom-left">
-                GINGANDO
+                {content.heroLine1}
               </motion.span>
             </div>
             <div className="overflow-hidden pb-4 -mb-4">
@@ -78,12 +84,12 @@ export default function HeroSection() {
                 variants={textRevealVariants} 
                 className="block text-transparent origin-bottom-left [-webkit-text-stroke:2px_theme(colors.amber.50)]"
               >
-                LIBERDADE
+                {content.heroLine2}
               </motion.span>
             </div>
             <div className="overflow-hidden pb-4 -mb-4">
               <motion.span variants={textRevealVariants} className="block origin-bottom-left">
-                TRADIÇÃO
+                {content.heroLine3}
               </motion.span>
             </div>
           </h1>
@@ -92,8 +98,7 @@ export default function HeroSection() {
             variants={fadeUpVariants}
             className="mt-8 max-w-lg text-lg leading-relaxed text-stone-400"
           >
-            Mais do que uma luta, um diálogo do corpo com a alma.
-            Na Sete Quedas, cada movimento conta a história da nossa resistência.
+            {content.heroText}
           </motion.p>
 
           <motion.div 
@@ -101,10 +106,10 @@ export default function HeroSection() {
             className="mt-10 flex flex-wrap gap-4 justify-start"
           >
             <a href="#raizes" className="rounded-full bg-amber-600 px-8 py-3 text-sm font-semibold uppercase tracking-wider text-white transition hover:bg-amber-500 hover:scale-105 active:scale-95">
-              Conhecer mais
+              {content.heroCtaPrimary}
             </a>
             <a href="#contato" className="rounded-full border border-amber-700/40 px-8 py-3 text-sm font-semibold uppercase tracking-wider text-amber-200 transition hover:border-amber-500 hover:text-amber-100 hover:bg-stone-900/50 hover:scale-105 active:scale-95">
-              Participe
+              {content.heroCtaSecondary}
             </a>
           </motion.div>
         </motion.div>

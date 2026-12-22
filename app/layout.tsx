@@ -35,10 +35,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       className={`${inter.variable} ${playfair.variable}`}
     >
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"
-          href="https://fonts.gstatic.com"
+          href="https://res.cloudinary.com"
           crossOrigin="anonymous"
         />
       </head>

@@ -10,5 +10,5 @@ export const navItems: NavItem[] = [
   { id: "musicas",   label: "Musicas",    path: "/musicas" },
   { id: "calendario",label: "Calendario", path: "/calendario" },
   { id: "galeria",   label: "Galeria",    path: "/galeria" },
-  { id: "mural",     label: "Mural",      path: "/mural" },
+  { id: "eventos",   label: "Eventos",    path: "/eventos" },
 ]

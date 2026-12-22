@@ -57,23 +57,22 @@ export default function CalendarioSection() {
   return (
     <section className="relative min-h-screen w-full bg-[#09090B] text-stone-200 font-sans overflow-hidden selection:bg-amber-500 selection:text-zinc-900 pt-28 pb-24 px-6 md:px-12">
       
-      <motion.div
-        animate={{
-          scale: [1, 1.2, 1],
-          opacity: [0.15, 0.3, 0.15],
-        }}
-        transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
-        className="absolute top-0 right-1/4 w-[800px] h-[800px] bg-amber-500/10 rounded-full blur-[120px] pointer-events-none"
+      {/* brilhos baratos: gradientes no lugar de blur de 120px */}
+      <div
         aria-hidden
+        className="pointer-events-none absolute right-1/4 top-0 h-[800px] w-[800px]"
+        style={{
+          background:
+            "radial-gradient(circle at center, rgba(245,158,11,0.10), transparent 65%)",
+        }}
       />
-      <motion.div
-        animate={{
-          scale: [1, 1.15, 1],
-          opacity: [0.08, 0.18, 0.08],
-        }}
-        transition={{ duration: 12, repeat: Infinity, ease: "easeInOut", delay: 2 }}
-        className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-orange-500/10 rounded-full blur-[120px] pointer-events-none"
+      <div
         aria-hidden
+        className="pointer-events-none absolute bottom-0 left-0 h-[600px] w-[600px]"
+        style={{
+          background:
+            "radial-gradient(circle at center, rgba(249,115,22,0.08), transparent 65%)",
+        }}
       />
 
       <div className="mx-auto max-w-[1400px] relative z-10 flex flex-col gap-10">

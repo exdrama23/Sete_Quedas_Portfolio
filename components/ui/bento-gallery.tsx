@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { optimizedImage } from "@/lib/image";
 
 const MOBILE_GRID = "w-full grid-flow-row-dense grid-cols-2 auto-rows-[160px]";
 
@@ -128,7 +129,7 @@ function ImageModal({ item, onClose }: { item: ImageItem | null; onClose: () => 
               style={{ height: isDesktop ? undefined : "clamp(180px, 35vh, 420px)" }}
             >
               <img 
-                src={item.url} 
+                src={optimizedImage(item.url, 900)} 
                 alt={item.title} 
                 className="h-full w-full object-cover" 
                 draggable={false} 
@@ -225,7 +226,7 @@ export default function InteractiveImageBentoGallery({
             )}
           >
             <img
-              src={item.url}
+              src={optimizedImage(item.url, 900)}
               alt={item.title}
               className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.05]"
               draggable={false}

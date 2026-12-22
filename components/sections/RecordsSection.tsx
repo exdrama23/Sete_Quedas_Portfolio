@@ -80,13 +80,14 @@ export default function RecordsSection() {
         preload="none"
       />
 
-      <motion.div 
-        animate={{ 
-          scale: [1, 1.2, 1],
-          opacity: [0.2, 0.4, 0.2] 
+      {/* brilho barato: gradiente em vez de blur de 120px */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute left-1/4 top-0 h-[800px] w-[800px]"
+        style={{
+          background:
+            "radial-gradient(circle at center, rgba(168,162,158,0.14), transparent 65%)",
         }}
-        transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
-        className="absolute top-0 left-1/4 w-[800px] h-[800px] bg-stone-500/20 rounded-full blur-[120px] pointer-events-none"
       />
 
       <div className="mx-auto max-w-[1400px] relative z-10 flex flex-col gap-16">
@@ -146,7 +147,7 @@ export default function RecordsSection() {
                 className="w-full h-full rounded-full bg-[#0a0a0a] border border-white/10 flex items-center justify-center overflow-hidden"
                 style={{
                   animation: 'spin 5s linear infinite',
-                  animationPlayState: isPlaying ? 'running' : 'paused'
+                  animationPlayState: isPlaying && isSectionInView ? 'running' : 'paused'
                 }}
               >
                 <div className="absolute inset-[10%] rounded-full border border-white/5 pointer-events-none"></div>
@@ -163,6 +164,8 @@ export default function RecordsSection() {
                     transition={{ duration: 0.5 }}
                     src={currentTrack.cover} 
                     alt="Album Cover on Vinyl" 
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover" 
                   />
                 </div>
@@ -221,7 +224,7 @@ export default function RecordsSection() {
                     </div>
 
                     <div className="flex items-center gap-4">
-                      <img src={track.cover} alt={track.title} className="w-12 h-12 rounded-lg shadow-md group-hover:scale-105 transition-transform object-cover" />
+                      <img src={track.cover} alt={track.title} loading="lazy" decoding="async" className="w-12 h-12 rounded-lg shadow-md group-hover:scale-105 transition-transform object-cover" />
                       <div>
                         <h4 className={`text-base font-medium transition-colors ${isCurrentTrack ? "text-white" : "text-stone-200 group-hover:text-white"}`}>
                           {track.title}
@@ -260,14 +263,14 @@ export default function RecordsSection() {
         >
           <div className="flex items-center gap-2 sm:gap-4 flex-1 sm:w-1/3 min-w-0">
             <div className="relative w-8 h-8 sm:w-12 sm:h-12 rounded-full border border-stone-800 bg-[#0a0a0a] overflow-hidden shrink-0 flex items-center justify-center"
-                 style={{ animation: 'spin 5s linear infinite', animationPlayState: isPlaying ? 'running' : 'paused' }}
+                 style={{ animation: 'spin 5s linear infinite', animationPlayState: isPlaying && isSectionInView ? 'running' : 'paused' }}
             >
                <div className="w-1/2 h-1/2 rounded-full overflow-hidden z-10">
-                 <img src={currentTrack.cover} alt="Now Playing" className="w-full h-full object-cover" />
+                 <img src={currentTrack.cover} alt="Now Playing" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                </div>
                <div className="absolute w-1 h-1 bg-black rounded-full z-20"></div>
                <div className="absolute inset-0 bg-black/40 flex items-center justify-center pointer-events-none">
-                 {isPlaying && (
+                 {isPlaying && isSectionInView && (
                    <div className="flex gap-[3px] items-end h-3 sm:h-4 z-30">
                      <motion.div animate={{ height: ["40%", "100%", "40%"] }} transition={{ duration: 0.8, repeat: Infinity }} className="w-0.5 sm:w-1 bg-white rounded-t-sm" />
                      <motion.div animate={{ height: ["80%", "30%", "80%"] }} transition={{ duration: 0.9, repeat: Infinity }} className="w-0.5 sm:w-1 bg-white rounded-t-sm" />
