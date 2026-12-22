@@ -3,43 +3,30 @@
 import React from "react";
 import { motion } from "framer-motion";
 
+import { useSiteLanding } from "@/lib/use-site-content";
+import { optimizedImage } from "@/lib/image";
+
 const CUBIC_BEZIER = [0.76, 0, 0.24, 1] as const;
 
 export default function AboutSection() {
+  const content = useSiteLanding();
   return (
     <section className="bg-white px-6 py-24 md:py-32 lg:px-12 w-full antialiased selection:bg-stone-200">
       <div className="mx-auto max-w-[1400px]">
 
         <h1 className="font-serif text-[3.5rem] leading-[1.05] tracking-tight text-stone-950 md:text-[5.5rem] lg:text-[7.5rem] max-w-[1200px] mb-16 md:mb-32 flex flex-col relative z-20">
-          <motion.span
-            initial={{ opacity: 0, y: 40, rotate: 2 }}
-            whileInView={{ opacity: 1, y: 0, rotate: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 1.2, ease: CUBIC_BEZIER }}
-            className="block"
-          >
-            Mais de três décadas
-          </motion.span>
-
-          <motion.span
-            initial={{ opacity: 0, y: 40, rotate: 2 }}
-            whileInView={{ opacity: 1, y: 0, rotate: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 1.2, ease: CUBIC_BEZIER, delay: 0.1 }}
-            className="block"
-          >
-            preservando a cultura
-          </motion.span>
-
-          <motion.span
-            initial={{ opacity: 0, y: 40, rotate: 2 }}
-            whileInView={{ opacity: 1, y: 0, rotate: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 1.2, ease: CUBIC_BEZIER, delay: 0.2 }}
-            className="block"
-          >
-            da Capoeira.
-          </motion.span>
+          {content.aboutHeadline.split("\n").map((line, i) => (
+            <motion.span
+              key={i}
+              initial={{ opacity: 0, y: 40, rotate: 2 }}
+              whileInView={{ opacity: 1, y: 0, rotate: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 1.2, ease: CUBIC_BEZIER, delay: i * 0.1 }}
+              className="block"
+            >
+              {line}
+            </motion.span>
+          ))}
         </h1>
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-x-8 gap-y-16 relative">
@@ -54,8 +41,10 @@ export default function AboutSection() {
               className="w-full aspect-[4/3] bg-stone-200 overflow-hidden rounded-sm shadow-lg relative group"
             >
               <img
-                src="https://images.unsplash.com/photo-1541701494587-cb58502866ab?q=80&w=2000&auto=format&fit=crop"
+                src={optimizedImage(content.aboutImage, 900)}
                 alt="Capoeira Sete Quedas"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-[1.5s] ease-out grayscale"
               />
             </motion.div>
@@ -68,7 +57,7 @@ export default function AboutSection() {
               className="w-full aspect-[3/4] bg-stone-200 overflow-hidden rounded-sm relative top-12 shadow-2xl group"
             >
               <img
-                src="https://images.unsplash.com/photo-1541701494587-cb58502866ab?q=80&w=2000&auto=format&fit=crop"
+                src={optimizedImage(content.aboutImage, 800)}
                 alt="Mestre Coragem e o Grupo Sete Quedas"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-[1.5s] ease-out grayscale"
               />
@@ -102,7 +91,7 @@ export default function AboutSection() {
               viewport={{ once: true }}
               transition={{ duration: 1, ease: CUBIC_BEZIER }}
             >
-              Fundada em <strong>11 de abril de 1988</strong>, no Conjunto Marcos Freire II, em Nossa Senhora do Socorro (Sergipe), a Associação de Capoeira Sete Quedas nasceu para defender e preservar a riqueza da cultura afro-brasileira. Liderada pelo <strong>Mestre Edson (Mestre Coragem)</strong>, a associação tornou-se um refúgio de cidadania, transformando o esporte em uma verdadeira ferramenta de educação.
+              {content.aboutText}
             </motion.p>
 
             <motion.div
@@ -113,8 +102,10 @@ export default function AboutSection() {
               className="w-full md:w-[110%] md:-ml-8 aspect-[16/9] bg-stone-200 my-4 overflow-hidden rounded-sm shadow-xl relative group"
             >
               <img
-                src="https://images.unsplash.com/photo-1541701494587-cb58502866ab?q=80&w=2000&auto=format&fit=crop"
+                src={optimizedImage(content.aboutImage, 1200)}
                 alt="Rodas e Competições do Sete Quedas"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-[1.5s] ease-out"
               />
             </motion.div>

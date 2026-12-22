@@ -1,5 +1,6 @@
+import MotionProvider from "@/components/providers/MotionProvider"
 import Navigation from "@/components/ui/Navigation"
-import SceneCanvas from "@/components/scene/SceneCanvas"
+import DeferredSceneCanvas from "@/components/scene/DeferredSceneCanvas"
 import HeroSection from "@/components/sections/HeroSection"
 import Mestres from "@/components/sections/Mestres"
 import CtaSection from "@/components/sections/CtaSection"
@@ -11,9 +12,9 @@ import HorizontalTimeline from "@/components/sections/Timeline"
 
 export default function Home() {
   return (
-    <>
+    <MotionProvider>
       <Navigation />
-      <SceneCanvas />
+      <DeferredSceneCanvas />
       <StackedSection>
         <HeroSection />
       </StackedSection>
@@ -24,6 +25,6 @@ export default function Home() {
       <footer className="bg-stone-950 px-6 py-12 text-center text-sm text-stone-500">
         <p>&copy; {new Date().getFullYear()} Capoeira Angola. Feito com axe.</p>
       </footer>
-    </>
+    </MotionProvider>
   )
 }

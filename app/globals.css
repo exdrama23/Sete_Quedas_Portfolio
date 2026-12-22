@@ -110,3 +110,25 @@ body {
   0% { transform: translateX(-80px); opacity: 0; }
   100% { transform: translateX(0); opacity: 1; }
 }
+
+/* ------------------------------------------------------------------ */
+/* Performance e acessibilidade                                        */
+/* ------------------------------------------------------------------ */
+
+/* Quem pede menos movimento recebe o site praticamente estático.       */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Seções abaixo da dobra podem ser renderizadas sob demanda pelo browser. */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
+}

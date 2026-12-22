@@ -90,6 +90,8 @@ export default function HorizontalTimeline() {
                       <img 
                         src={item.img} 
                         alt={item.title} 
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-1000 hover:scale-105"
                       />
                       <div className="absolute top-6 right-6 text-white text-sm font-bold tracking-widest uppercase mix-blend-difference">

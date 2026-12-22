@@ -25,15 +25,28 @@ export default function Navigation() {
     return () => { document.body.style.overflow = "" }
   }, [open])
 
+  // Páginas de fundo claro (ex.: Raízes) precisam de navegação escura.
+  const onLightPage = pathname === "/raizes"
+  const lightNav = onLightPage && !scrolled
+
   return (
     <>
       <nav
         className={`fixed top-0 left-0 right-0 z-200 transition-all duration-300 ${
-          scrolled ? "bg-stone-950/90 backdrop-blur-md shadow-xl shadow-black/20" : "bg-transparent"
+          scrolled
+            ? "bg-stone-950/90 backdrop-blur-md shadow-xl shadow-black/20"
+            : lightNav
+              ? "border-b border-stone-200/70 bg-stone-50/85 backdrop-blur-md"
+              : "bg-transparent"
         }`}
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-          <Link href="/" className="relative z-50 font-display text-xl font-bold tracking-wide text-amber-50">
+          <Link
+            href="/"
+            className={`relative z-50 font-display text-xl font-bold tracking-wide transition-colors ${
+              lightNav ? "text-stone-900" : "text-amber-50"
+            }`}
+          >
             CAPOEIRA SETE QUEDAS
           </Link>
 
@@ -44,16 +57,24 @@ export default function Navigation() {
                 href={item.path}
                 className={`relative text-sm uppercase tracking-widest transition-colors after:absolute after:-bottom-1 after:left-0 after:h-px after:bg-amber-500 after:transition-all after:duration-300 hover:after:w-full ${
                   pathname === item.path
-                    ? "text-amber-400 after:w-full"
-                    : "text-stone-400 hover:text-amber-400 after:w-0"
+                    ? lightNav
+                      ? "text-amber-700 after:w-full"
+                      : "text-amber-400 after:w-full"
+                    : lightNav
+                      ? "text-stone-600 hover:text-amber-700 after:w-0"
+                      : "text-stone-400 hover:text-amber-400 after:w-0"
                 }`}
               >
                 {item.label}
               </Link>
             ))}
             <Link
-              href="/mural"
-              className="rounded-full border border-amber-700/50 px-5 py-2 text-sm uppercase tracking-wider text-amber-300 transition-colors hover:border-amber-500 hover:text-amber-100"
+              href="/eventos"
+              className={`rounded-full border px-5 py-2 text-sm uppercase tracking-wider transition-colors ${
+                lightNav
+                  ? "border-amber-700/50 text-amber-700 hover:border-amber-600 hover:text-stone-900"
+                  : "border-amber-700/50 text-amber-300 hover:border-amber-500 hover:text-amber-100"
+              }`}
             >
               Participe
             </Link>
@@ -123,7 +144,7 @@ export default function Navigation() {
           style={{ transitionDelay: open ? "500ms" : "0ms" }}
         >
           <Link
-            href="/mural"
+            href="/eventos"
             onClick={() => setOpen(false)}
             className="inline-flex w-fit items-center justify-center rounded-full bg-amber-500 px-8 py-4 text-sm font-bold uppercase tracking-wider text-stone-950 transition-transform hover:scale-105 active:scale-95"
           >
