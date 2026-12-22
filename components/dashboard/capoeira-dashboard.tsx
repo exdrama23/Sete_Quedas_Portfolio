@@ -214,6 +214,7 @@ function toCalEvent(dto: CalendarEventDTO): CalEvent {
 /* ------------------------------------------------------------------ styles */
 
 const STYLE = `
+@layer components{
 .cp-root{
   --cp-bg:#070a08;--cp-panel:#0d120f;--cp-card:#131a15;--cp-card-2:#182119;
   --cp-border:#243029;--cp-text:#e8efe9;--cp-muted:#98a49d;--cp-faint:#6d7972;
@@ -253,6 +254,8 @@ select.cp-input{appearance:none;cursor:pointer}
 .cp-nav-item[data-on="true"]{color:var(--cp-text);background:var(--cp-card)}
 .cp-nav-item[data-on="true"] svg{color:var(--cp-accent)}
 @media (prefers-reduced-motion:reduce){.cp-root *,.cp-root *::before{transition-duration:.01ms!important;animation:none!important}}
+@media (max-width:1023px){.cp-root .cp-icon-btn{min-width:40px;min-height:40px}.cp-root .cp-btn{min-height:40px}.cp-root [aria-label="Imagem anterior"],.cp-root [aria-label="Próxima imagem"]{min-width:40px;min-height:40px}}
+}
 `
 
 /* ------------------------------------------------------------------ atoms */
@@ -301,7 +304,7 @@ function Empty({ children }: { children: ReactNode }) {
 function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   return (
     <motion.div
-      className="fixed inset-0 z-[80] grid place-items-center p-4"
+      className="fixed inset-0 z-[80] grid grid-cols-[minmax(0,1fr)] place-items-center p-3 sm:p-4"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -315,10 +318,10 @@ function Modal({ title, onClose, children, wide }: { title: string; onClose: () 
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 10, scale: 0.98 }}
         transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-        className={cn("cp-card relative max-h-[90vh] w-full overflow-y-auto p-5 sm:p-6", wide ? "max-w-[620px]" : "max-w-[460px]")}
+        className={cn("cp-card relative max-h-[calc(100dvh-1.5rem)] w-full overflow-y-auto p-4 sm:max-h-[90dvh] sm:p-6", wide ? "max-w-[620px]" : "max-w-[460px]")}
       >
         <div className="mb-5 flex items-center justify-between gap-3">
-          <h2 className="text-[19px] font-semibold tracking-[-0.02em]">{title}</h2>
+          <h2 className="min-w-0 break-words text-[19px] font-semibold tracking-[-0.02em]">{title}</h2>
           <button type="button" onClick={onClose} aria-label="Fechar" className="cp-icon-btn size-9">
             <X className="size-4.5" />
           </button>
@@ -331,7 +334,7 @@ function Modal({ title, onClose, children, wide }: { title: string; onClose: () 
 
 function Labeled({ label, children, full }: { label: string; children: ReactNode; full?: boolean }) {
   return (
-    <label className={cn("grid gap-1.5 text-[12.5px] font-medium", full && "sm:col-span-2")} style={{ color: "var(--cp-muted)" }}>
+    <label className={cn("grid min-w-0 gap-1.5 text-[12.5px] font-medium", full && "sm:col-span-2")} style={{ color: "var(--cp-muted)" }}>
       {label}
       {children}
     </label>
@@ -434,7 +437,7 @@ function OverviewView({ students, posts, rsvps, conversations, onGo }: { student
         <StatCard label="Mensagens não lidas" value={unread} hint="em conversas com alunos" icon={MessageSquare} tone="rose" delay={0.18} />
       </div>
 
-      <div className="mt-3 grid gap-3 sm:mt-4 sm:gap-4 xl:grid-cols-[1.6fr_1fr]">
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:mt-4 sm:gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <LevelChart students={students} />
 
         <div className="cp-card flex flex-col p-4 sm:p-5">
@@ -459,7 +462,7 @@ function OverviewView({ students, posts, rsvps, conversations, onGo }: { student
 
       <div className="mt-3 cp-card p-4 sm:mt-4 sm:p-5">
         <h2 className="text-[16px] font-semibold">Atividade recente</h2>
-        <ul className="mt-3 grid gap-1">
+        <ul className="mt-3 grid grid-cols-1 gap-1">
           {recent.map((r) => (
             <li key={r.id} className="flex items-center gap-3 rounded-xl px-2 py-2.5 text-[13.5px]" style={{ borderBottom: "1px solid var(--cp-border)" }}>
               <span className="grid size-8 flex-none place-items-center rounded-full" style={{ background: "color-mix(in srgb, var(--cp-accent) 16%, transparent)", color: "var(--cp-accent)" }}>
@@ -531,7 +534,7 @@ function LandingView({ content, setContent }: { content: LandingContent; setCont
         title="Landing page"
         desc="Edite os textos e imagens da página inicial. Use “Salvar alterações” no painel de ações."
       />
-      <div className="grid gap-3 sm:gap-4 xl:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="cp-card grid gap-3 p-4 sm:grid-cols-2 sm:gap-4 sm:p-5">
           <Labeled label="Frase de destaque (hero)" full><input className="cp-input" value={content.heroKicker} onChange={(e) => set("heroKicker", e.target.value)} /></Labeled>
           <Labeled label="Linha 1 do título"><input className="cp-input" value={content.heroLine1} onChange={(e) => set("heroLine1", e.target.value)} /></Labeled>
@@ -603,8 +606,8 @@ function CalendarView({ events, month, setMonth, selected, setSelected, selected
         title="Calendário"
         desc="Organize aulas, rodas e ensaios do grupo."
       />
-      <div className="grid gap-3 sm:gap-4 xl:grid-cols-[1.5fr_1fr]">
-        <div className="cp-card p-4 sm:p-5">
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div className="cp-card p-2.5 sm:p-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-[18px] font-semibold">{MONTHS[m]} {year}</h2>
             <div className="flex gap-1.5">
@@ -650,7 +653,7 @@ function CalendarView({ events, month, setMonth, selected, setSelected, selected
           <div className="flex items-center justify-between">
             <h2 className="text-[16px] font-semibold">{fmtLong(selected)}</h2>
           </div>
-          <div className="mt-3 grid gap-2">
+          <div className="mt-3 grid grid-cols-1 gap-2">
             {dayEvents.length === 0 ? <p className="py-8 text-center text-[13px]" style={{ color: "var(--cp-faint)" }}>Nenhum evento neste dia.</p> : dayEvents.map((e) => {
               const isSel = selectedId === e.id
               return (
@@ -692,7 +695,7 @@ function UsersView({ users, selectedId, onSelect }: { users: PublicUser[]; selec
       {filtered.length === 0 ? <Empty>{users.length === 0 ? "Nenhum aluno cadastrado." : "Nenhum aluno encontrado."}</Empty> : (
         <>
           {/* desktop table */}
-          <div className="cp-card hidden overflow-hidden md:block">
+          <div className="cp-card cp-scroll hidden overflow-x-auto md:block">
             <table className="w-full text-left text-[13.5px]">
               <thead>
                 <tr style={{ color: "var(--cp-faint)" }} className="text-[11.5px] uppercase tracking-wide">
@@ -728,7 +731,7 @@ function UsersView({ users, selectedId, onSelect }: { users: PublicUser[]; selec
           </div>
 
           {/* mobile cards */}
-          <div className="grid gap-3 md:hidden">
+          <div className="grid grid-cols-1 gap-3 md:hidden">
             {filtered.map((u) => {
               const isSel = selectedId === u.id
               return (
@@ -773,7 +776,7 @@ function ChatView({ conversations, setConversations }: { conversations: Conversa
   return (
     <>
       <SectionHead title="Conversas" desc="Converse com os alunos do grupo." />
-      <div className="grid gap-3 lg:grid-cols-[320px_1fr]">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[320px_minmax(0,1fr)]">
         <div className={cn("cp-card overflow-hidden", active ? "hidden lg:block" : "")}>
           <div className="p-3" style={{ borderBottom: "1px solid var(--cp-border)" }}>
             <div className="relative">
@@ -810,7 +813,7 @@ function ChatView({ conversations, setConversations }: { conversations: Conversa
               <div className="flex-1 space-y-2 overflow-y-auto p-3 cp-scroll" style={{ maxHeight: 420 }}>
                 {active.messages.map((m) => (
                   <div key={m.id} className={cn("flex", m.from === "me" ? "justify-end" : "justify-start")}>
-                    <div className={cn("max-w-[80%] rounded-2xl px-3.5 py-2 text-[13px]")} style={m.from === "me" ? { background: "var(--cp-accent)", color: "#f2f8f4", borderBottomRightRadius: 4 } : { background: "var(--cp-card-2)", border: "1px solid var(--cp-border)", borderBottomLeftRadius: 4 }}>
+                    <div className={cn("max-w-[80%] break-words rounded-2xl px-3.5 py-2 text-[13px]")} style={m.from === "me" ? { background: "var(--cp-accent)", color: "#f2f8f4", borderBottomRightRadius: 4 } : { background: "var(--cp-card-2)", border: "1px solid var(--cp-border)", borderBottomLeftRadius: 4 }}>
                       <p>{m.text}</p>
                       <p className="mt-1 text-right text-[10px]" style={{ color: m.from === "me" ? "rgba(242,248,244,.7)" : "var(--cp-faint)" }}>{m.time}</p>
                     </div>
@@ -994,7 +997,7 @@ function SongForm({ initial, onSave, onCancel }: { initial?: Song; onSave: (v: O
         <input type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} className="mt-0.5 size-4 flex-none accent-[var(--cp-accent)]" />
         <span>Confirmo que possuo os <b style={{ color: "var(--cp-text)" }}>direitos autorais</b> ou autorização para exibir esta música no site.</span>
       </label>
-      <div className="mt-1 flex justify-end gap-2 sm:col-span-2">
+      <div className="mt-1 flex flex-wrap justify-end gap-2 sm:col-span-2">
         <button type="button" className="cp-btn" onClick={onCancel}>Cancelar</button>
         <button type="submit" className="cp-btn cp-btn-primary"><Check className="size-4" /> Salvar música</button>
       </div>
@@ -1015,7 +1018,7 @@ function GalleryForm({ initial, onSave, onCancel }: { initial?: GalleryImage; on
       <label className="flex items-center gap-2 text-[13px] sm:col-span-2" style={{ color: "var(--cp-muted)" }}>
         <input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} className="size-4 accent-[var(--cp-accent)]" /> Visível na galeria do site
       </label>
-      <div className="mt-1 flex justify-end gap-2 sm:col-span-2">
+      <div className="mt-1 flex flex-wrap justify-end gap-2 sm:col-span-2">
         <button type="button" className="cp-btn" onClick={onCancel}>Cancelar</button>
         <button type="submit" className="cp-btn cp-btn-primary"><Check className="size-4" /> Salvar</button>
       </div>
@@ -1043,7 +1046,7 @@ function EventForm({ initial, onSave, onCancel }: { initial?: EventPost; onSave:
       <Labeled label="Status"><select className="cp-input" value={published ? "1" : "0"} onChange={(e) => setPublished(e.target.value === "1")}><option value="1">Publicado</option><option value="0">Rascunho</option></select></Labeled>
       <Labeled label="URL da imagem" full><input className="cp-input" value={image} onChange={(e) => setImage(e.target.value)} /></Labeled>
       <Labeled label="Descrição" full><textarea className="cp-input" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} /></Labeled>
-      <div className="mt-1 flex justify-end gap-2 sm:col-span-2">
+      <div className="mt-1 flex flex-wrap justify-end gap-2 sm:col-span-2">
         <button type="button" className="cp-btn" onClick={onCancel}>Cancelar</button>
         <button type="submit" className="cp-btn cp-btn-primary"><Check className="size-4" /> Salvar evento</button>
       </div>
@@ -1055,7 +1058,7 @@ function RsvpList({ post, list, onRemove }: { post: EventPost; list: { id: strin
   const sorted = [...list].sort((a, b) => a.name.localeCompare(b.name))
   const cap = post.capacity ?? 0
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <div className="flex items-center gap-3 rounded-xl p-3" style={{ background: "var(--cp-card-2)", border: "1px solid var(--cp-border)" }}>
         <span className="grid size-11 flex-none place-items-center rounded-xl text-[18px] font-semibold" style={{ background: "color-mix(in srgb, var(--cp-accent) 16%, transparent)", color: "var(--cp-accent)" }}>{list.length}</span>
         <div className="min-w-0 flex-1">
@@ -1093,7 +1096,7 @@ function CalEventForm({ date, onSave, onCancel }: { date: string; onSave: (v: Om
       <Labeled label="Data"><input type="date" className="cp-input" value={date} readOnly /></Labeled>
       <Labeled label="Horário"><input type="time" className="cp-input" value={time} onChange={(e) => setTime(e.target.value)} /></Labeled>
       <Labeled label="Tipo" full><select className="cp-input" value={type} onChange={(e) => setType(e.target.value as CalEvent["type"])}><option value="aula">Aula</option><option value="roda">Roda</option><option value="ensaio">Ensaio</option><option value="evento">Evento</option></select></Labeled>
-      <div className="mt-1 flex justify-end gap-2 sm:col-span-2">
+      <div className="mt-1 flex flex-wrap justify-end gap-2 sm:col-span-2">
         <button type="button" className="cp-btn" onClick={onCancel}>Cancelar</button>
         <button type="submit" className="cp-btn cp-btn-primary"><Check className="size-4" /> Adicionar</button>
       </div>
@@ -1140,7 +1143,7 @@ function StudentForm({ initial, onSaved, onCancel }: { initial?: PublicUser; onS
         </label>
       )}
       {error && <p role="alert" className="text-[12.5px] sm:col-span-2" style={{ color: "var(--cp-rose)" }}>{error}</p>}
-      <div className="mt-1 flex justify-end gap-2 sm:col-span-2">
+      <div className="mt-1 flex flex-wrap justify-end gap-2 sm:col-span-2">
         <button type="button" className="cp-btn" onClick={onCancel} disabled={saving}>Cancelar</button>
         <button type="submit" className="cp-btn cp-btn-primary" disabled={saving}>{initial ? <Check className="size-4" /> : <UserPlus className="size-4" />} {saving ? "Salvando..." : initial ? "Salvar alterações" : "Criar aluno"}</button>
       </div>
@@ -1544,7 +1547,7 @@ export default function CapoeiraDashboard() {
         {/* sidebar desktop */}
         <aside className="cp-panel sticky top-4 hidden h-[calc(100svh-2rem)] w-[248px] flex-none flex-col rounded-[22px] p-3 lg:flex" aria-label="Navegação principal">
           <Brand />
-          <nav className="mt-5 grid gap-1 overflow-y-auto cp-scroll">
+          <nav className="mt-5 grid min-h-0 gap-1 overflow-y-auto cp-scroll">
             {TABS.map((t) => (
               <button key={t.id} type="button" data-on={tab === t.id} onClick={() => go(t.id)} className="cp-nav-item cp-focus">
                 <t.icon className="size-4.5" strokeWidth={1.8} />
@@ -1580,7 +1583,7 @@ export default function CapoeiraDashboard() {
               <p className="truncate text-[15px] font-semibold leading-tight">{currentTab.label}</p>
               <p className="truncate text-[11.5px]" style={{ color: "var(--cp-faint)" }}>{currentTab.desc}</p>
             </div>
-            <div className="relative ml-auto w-full max-w-[220px] sm:max-w-[320px]">
+            <div className="relative ml-auto w-full min-w-0 max-w-[220px] sm:max-w-[320px]">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2" style={{ color: "var(--cp-faint)" }} />
               <input className="cp-input h-10 pl-9" placeholder="Buscar..." aria-label="Buscar" />
             </div>
@@ -1609,7 +1612,9 @@ export default function CapoeiraDashboard() {
                 {tab === "conta" && (
                   <>
                     <SectionHead title="Minha conta" desc={user ? `${user.name} · ${user.email}` : undefined} />
-                    <ChangePasswordForm />
+                    <div className="max-lg:[&_button]:min-h-10">
+                      <ChangePasswordForm />
+                    </div>
                   </>
                 )}
               </motion.div>
@@ -1658,12 +1663,12 @@ export default function CapoeiraDashboard() {
         {mobileNav && (
           <>
             <motion.button type="button" aria-label="Fechar menu" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMobileNav(false)} className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-[2px] lg:hidden" />
-            <motion.aside initial={{ x: -300 }} animate={{ x: 0 }} exit={{ x: -300 }} transition={{ type: "spring", bounce: 0, duration: 0.4 }} className="cp-panel fixed inset-y-0 left-0 z-[61] flex w-[280px] flex-col rounded-r-2xl p-3 lg:hidden" aria-label="Menu">
+            <motion.aside initial={{ x: -300 }} animate={{ x: 0 }} exit={{ x: -300 }} transition={{ type: "spring", bounce: 0, duration: 0.4 }} className="cp-panel fixed inset-y-0 left-0 z-[61] flex w-[280px] max-w-[85vw] flex-col rounded-r-2xl p-3 lg:hidden" aria-label="Menu">
               <div className="flex items-center justify-between">
                 <Brand />
                 <button type="button" className="cp-icon-btn size-9" aria-label="Fechar menu" onClick={() => setMobileNav(false)}><X className="size-4.5" /></button>
               </div>
-              <nav className="mt-4 grid gap-1 overflow-y-auto cp-scroll">
+              <nav className="mt-4 grid min-h-0 gap-1 overflow-y-auto cp-scroll">
                 {TABS.map((t) => (
                   <button key={t.id} type="button" data-on={tab === t.id} onClick={() => go(t.id)} className="cp-nav-item cp-focus">
                     <t.icon className="size-4.5" strokeWidth={1.8} />
