@@ -25,6 +25,6 @@ export interface TokenPair {
 }
 
 export const ROLE_HOME: Record<Role, string> = {
-  PROFESSOR: "/professor",
+  PROFESSOR: "/dashboard",
   ALUNO: "/aluno",
 };

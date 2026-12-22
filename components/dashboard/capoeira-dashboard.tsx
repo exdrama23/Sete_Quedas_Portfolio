@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react"
+import Link from "next/link"
 import { AnimatePresence, motion } from "framer-motion"
 import {
   ArrowUpRight,
@@ -13,6 +14,7 @@ import {
   Eye,
   EyeOff,
   Images,
+  KeyRound,
   LayoutDashboard,
   Lock,
   LogOut,
@@ -36,6 +38,7 @@ import {
 
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/components/providers/AuthProvider"
+import ChangePasswordForm from "@/components/profile/change-password-form"
 import { apiFetch, readApiError } from "@/lib/api-client"
 import type { PublicUser } from "@/lib/auth/types"
 import type { CalendarEventDTO } from "@/lib/event-types"
@@ -67,8 +70,7 @@ type TabId =
   | "chat"
   | "eventos"
   | "musicas"
-
-type Role = "admin" | "professor" | "aluno"
+  | "conta"
 
 interface Student {
   id: string
@@ -85,16 +87,6 @@ interface CalEvent {
   time: string
   title: string
   type: "aula" | "roda" | "evento" | "ensaio"
-}
-
-interface AdminUser {
-  id: string
-  name: string
-  username: string
-  password: string
-  role: Role
-  tabs: TabId[]
-  active: boolean
 }
 
 interface ChatMessage {
@@ -125,13 +117,13 @@ const TABS: {
   { id: "galeria", label: "Galeria", short: "Galeria", icon: Images, desc: "Edite as fotos exibidas na galeria" },
   { id: "landing", label: "Landing page", short: "Landing", icon: PanelsTopLeft, desc: "Textos e imagens da página inicial" },
   { id: "calendario", label: "Calendário", short: "Agenda", icon: CalendarDays, desc: "Aulas, rodas e ensaios" },
-  { id: "usuarios", label: "Usuários", short: "Usuários", icon: Users, desc: "Contas, cargos e permissões" },
+  { id: "usuarios", label: "Usuários", short: "Usuários", icon: Users, desc: "Contas de acesso dos alunos" },
   { id: "chat", label: "Conversas", short: "Chat", icon: MessageSquare, desc: "Fale com os alunos" },
   { id: "eventos", label: "Eventos", short: "Eventos", icon: Megaphone, desc: "Publique eventos com imagem e data" },
   { id: "musicas", label: "Músicas", short: "Músicas", icon: Disc3, desc: "Adicione faixas e confirme os direitos autorais" },
+  { id: "conta", label: "Minha conta", short: "Conta", icon: KeyRound, desc: "Altere sua senha de acesso" },
 ]
 
-const ROLE_LABEL: Record<Role, string> = { admin: "Administrador", professor: "Professor", aluno: "Aluno" }
 const LEVELS = ["Iniciante", "Corda Crua", "Corda Verde", "Corda Azul", "Corda Amarela"]
 const BELT_COLOR: Record<string, string> = {
   Iniciante: "#7c8a80",
@@ -144,13 +136,6 @@ const BELT_COLOR: Record<string, string> = {
 const img = (seed: string) => `https://picsum.photos/seed/${seed}/900/700`
 
 /* ------------------------------------------------------------------- seed */
-
-const SEED_USERS: AdminUser[] = [
-  { id: "u1", name: "Mestre João", username: "mestre.joao", password: "capoeira123", role: "admin", tabs: TABS.map((t) => t.id), active: true },
-  { id: "u2", name: "Contramestra Bia", username: "bia.prof", password: "roda2026", role: "professor", tabs: ["visao", "calendario", "usuarios", "chat", "eventos", "musicas"], active: true },
-  { id: "u3", name: "Ana Beatriz", username: "ana.aluna", password: "ginga01", role: "aluno", tabs: ["visao", "galeria", "chat"], active: true },
-  { id: "u4", name: "Diego Alves", username: "diego.aluno", password: "berimbau2", role: "aluno", tabs: ["chat"], active: false },
-]
 
 const SEED_CONVERSATIONS: Conversation[] = [
   {
@@ -185,6 +170,8 @@ const SEED_CONVERSATIONS: Conversation[] = [
 
 /* ---------------------------------------------------------------- helpers */
 
+const initials = (name: string) => name.trim().slice(0, 2).toUpperCase() || "?"
+const sortByName = (list: PublicUser[]) => [...list].sort((a, b) => a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" }))
 const uid = () => Math.random().toString(36).slice(2, 9)
 const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
@@ -686,53 +673,51 @@ function CalendarView({ events, month, setMonth, selected, setSelected, selected
   )
 }
 
-function UsersView({ users, selectedId, onSelect }: { users: AdminUser[]; selectedId: string | null; onSelect: (id: string) => void }) {
-  const [reveal, setReveal] = useState<Record<string, boolean>>({})
+function UsersView({ users, selectedId, onSelect }: { users: PublicUser[]; selectedId: string | null; onSelect: (id: string) => void }) {
+  const [search, setSearch] = useState("")
+  const query = search.trim().toLowerCase()
+  const filtered = query ? users.filter((u) => `${u.name} ${u.email}`.toLowerCase().includes(query)) : users
+  const avatar = { background: "color-mix(in srgb, var(--cp-accent) 18%, transparent)", color: "var(--cp-accent)" }
+  const status = (u: PublicUser) => <span className="cp-badge" style={{ color: u.active ? "var(--cp-accent)" : "var(--cp-faint)" }}>{u.active ? "Ativo" : "Inativo"}</span>
   return (
     <>
       <SectionHead
         title="Usuários"
-        desc="Selecione uma conta para gerenciar permissões, status e remoção pelas ações ao lado."
+        desc="Selecione um aluno para editar, desativar ou reativar o acesso pelas ações ao lado."
       />
-      {users.length === 0 ? <Empty>Nenhum usuário cadastrado.</Empty> : (
+      <div className="relative mb-3 sm:max-w-sm">
+        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2" style={{ color: "var(--cp-faint)" }} />
+        <input className="cp-input pl-9" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar por nome ou e-mail..." aria-label="Buscar aluno" />
+      </div>
+      {filtered.length === 0 ? <Empty>{users.length === 0 ? "Nenhum aluno cadastrado." : "Nenhum aluno encontrado."}</Empty> : (
         <>
           {/* desktop table */}
           <div className="cp-card hidden overflow-hidden md:block">
             <table className="w-full text-left text-[13.5px]">
               <thead>
                 <tr style={{ color: "var(--cp-faint)" }} className="text-[11.5px] uppercase tracking-wide">
-                  <th className="px-4 py-3 font-semibold">Usuário</th>
-                  <th className="px-4 py-3 font-semibold">Cargo</th>
-                  <th className="px-4 py-3 font-semibold">Senha</th>
-                  <th className="px-4 py-3 font-semibold">Abas liberadas</th>
+                  <th className="px-4 py-3 font-semibold">Aluno</th>
+                  <th className="px-4 py-3 font-semibold">Cadastro</th>
                   <th className="px-4 py-3 font-semibold">Status</th>
                   <th className="px-4 py-3 text-right font-semibold">Seleção</th>
                 </tr>
               </thead>
               <tbody>
-                {users.map((u) => {
+                {filtered.map((u) => {
                   const isSel = selectedId === u.id
                   return (
                     <tr key={u.id} aria-current={isSel ? "true" : undefined} style={{ borderTop: "1px solid var(--cp-border)", background: isSel ? "color-mix(in srgb, var(--cp-accent) 8%, transparent)" : undefined }}>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2.5">
-                          <span className="grid size-9 place-items-center rounded-full text-[12px] font-bold" style={{ background: "color-mix(in srgb, var(--cp-accent) 18%, transparent)", color: "var(--cp-accent)" }}>{u.name.slice(0, 2).toUpperCase()}</span>
-                          <div><p className="font-medium">{u.name}</p><p className="text-[11.5px]" style={{ color: "var(--cp-faint)" }}>@{u.username}</p></div>
+                          <span className="grid size-9 place-items-center rounded-full text-[12px] font-bold" style={avatar}>{initials(u.name)}</span>
+                          <div><p className="font-medium">{u.name}</p><p className="text-[11.5px]" style={{ color: "var(--cp-faint)" }}>{u.email}</p></div>
                         </div>
                       </td>
-                      <td className="px-4 py-3"><span className="cp-badge" style={{ color: u.role === "admin" ? "var(--cp-amber)" : u.role === "professor" ? "var(--cp-blue)" : "var(--cp-accent)" }}>{u.role === "admin" ? <Shield className="size-3" aria-hidden="true" /> : <Lock className="size-3" aria-hidden="true" />}{ROLE_LABEL[u.role]}</span></td>
-                      <td className="px-4 py-3">
-                        <button type="button" className="inline-flex items-center gap-2 text-[12.5px]" style={{ color: "var(--cp-muted)" }} onClick={() => setReveal((r) => ({ ...r, [u.id]: !r[u.id] }))} aria-label={reveal[u.id] ? `Ocultar senha de ${u.name}` : `Mostrar senha de ${u.name}`}>
-                          {reveal[u.id] ? u.password : "••••••••"} {reveal[u.id] ? <EyeOff className="size-3.5" aria-hidden="true" /> : <Eye className="size-3.5" aria-hidden="true" />}
-                        </button>
-                      </td>
-                      <td className="px-4 py-3 text-[12px]" style={{ color: "var(--cp-muted)" }}>{u.tabs.length} de {TABS.length}</td>
-                      <td className="px-4 py-3">
-                        <span className="cp-badge" style={{ color: u.active ? "var(--cp-accent)" : "var(--cp-faint)" }}>{u.active ? "Ativo" : "Inativo"}</span>
-                      </td>
+                      <td className="px-4 py-3 text-[12px]" style={{ color: "var(--cp-muted)" }}>{fmtLong(u.createdAt.slice(0, 10))}</td>
+                      <td className="px-4 py-3">{status(u)}</td>
                       <td className="px-4 py-3 align-middle">
                         <div className="flex justify-end">
-                          <SelectButton selected={isSel} onClick={() => onSelect(u.id)} label={`usuário ${u.name}`} />
+                          <SelectButton selected={isSel} onClick={() => onSelect(u.id)} label={`aluno ${u.name}`} />
                         </div>
                       </td>
                     </tr>
@@ -744,21 +729,20 @@ function UsersView({ users, selectedId, onSelect }: { users: AdminUser[]; select
 
           {/* mobile cards */}
           <div className="grid gap-3 md:hidden">
-            {users.map((u) => {
+            {filtered.map((u) => {
               const isSel = selectedId === u.id
               return (
                 <div key={u.id} className="cp-card p-4" aria-current={isSel ? "true" : undefined} style={isSel ? { boxShadow: "0 0 0 2px var(--cp-accent)" } : undefined}>
                   <div className="flex items-start gap-3">
-                    <span className="grid size-10 flex-none place-items-center rounded-full text-[12px] font-bold" style={{ background: "color-mix(in srgb, var(--cp-accent) 18%, transparent)", color: "var(--cp-accent)" }}>{u.name.slice(0, 2).toUpperCase()}</span>
+                    <span className="grid size-10 flex-none place-items-center rounded-full text-[12px] font-bold" style={avatar}>{initials(u.name)}</span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{u.name}</p>
-                      <p className="text-[11.5px]" style={{ color: "var(--cp-faint)" }}>@{u.username} · {ROLE_LABEL[u.role]}</p>
+                      <p className="truncate text-[11.5px]" style={{ color: "var(--cp-faint)" }}>{u.email}</p>
                     </div>
-                    <span className="cp-badge" style={{ color: u.active ? "var(--cp-accent)" : "var(--cp-faint)" }}>{u.active ? "Ativo" : "Inativo"}</span>
+                    {status(u)}
                   </div>
-                  <div className="mt-3 text-[12px]" style={{ color: "var(--cp-muted)" }}>
-                    <p className="mb-2">{u.tabs.length} de {TABS.length} abas</p>
-                    <SelectButton selected={isSel} onClick={() => onSelect(u.id)} label={`usuário ${u.name}`} />
+                  <div className="mt-3">
+                    <SelectButton selected={isSel} onClick={() => onSelect(u.id)} label={`aluno ${u.name}`} />
                   </div>
                 </div>
               )
@@ -1117,56 +1101,48 @@ function CalEventForm({ date, onSave, onCancel }: { date: string; onSave: (v: Om
   )
 }
 
-function UserForm({ onSave, onCancel }: { onSave: (v: Omit<AdminUser, "id">) => void; onCancel: () => void }) {
-  const [name, setName] = useState("")
-  const [username, setUsername] = useState("")
+function StudentForm({ initial, onSaved, onCancel }: { initial?: PublicUser; onSaved: (student: PublicUser) => void; onCancel: () => void }) {
+  const [name, setName] = useState(initial?.name ?? "")
+  const [email, setEmail] = useState(initial?.email ?? "")
   const [password, setPassword] = useState("")
-  const [role, setRole] = useState<Role>("aluno")
-  const [tabs, setTabs] = useState<TabId[]>(["visao", "chat"])
-  const toggle = (id: TabId) => setTabs((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]))
-  return (
-    <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); if (name.trim() && username.trim() && password.trim()) onSave({ name: name.trim(), username: username.trim().toLowerCase(), password, role, tabs, active: true }) }}>
-      <Labeled label="Nome completo" full><input className="cp-input" value={name} onChange={(e) => setName(e.target.value)} required /></Labeled>
-      <Labeled label="Usuário"><input className="cp-input" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="ana.aluna" required /></Labeled>
-      <Labeled label="Senha"><input className="cp-input" type="text" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required /></Labeled>
-      <Labeled label="Cargo" full><select className="cp-input" value={role} onChange={(e) => setRole(e.target.value as Role)}><option value="aluno">Aluno</option><option value="professor">Professor</option><option value="admin">Administrador</option></select></Labeled>
-      <div className="sm:col-span-2">
-        <p className="mb-2 text-[12.5px] font-medium" style={{ color: "var(--cp-muted)" }}>Abas que pode usar</p>
-        <div className="grid grid-cols-2 gap-1.5">
-          {TABS.map((t) => (
-            <label key={t.id} className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-[12.5px]" style={{ background: "var(--cp-card-2)", border: "1px solid var(--cp-border)" }}>
-              <input type="checkbox" checked={tabs.includes(t.id)} onChange={() => toggle(t.id)} className="size-4 accent-[var(--cp-accent)]" />
-              <t.icon className="size-3.5" /> {t.short}
-            </label>
-          ))}
-        </div>
-      </div>
-      <div className="mt-1 flex justify-end gap-2 sm:col-span-2">
-        <button type="button" className="cp-btn" onClick={onCancel}>Cancelar</button>
-        <button type="submit" className="cp-btn cp-btn-primary"><UserPlus className="size-4" /> Criar usuário</button>
-      </div>
-    </form>
-  )
-}
+  const [active, setActive] = useState(initial?.active ?? true)
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
 
-function PermsForm({ user, onSave, onCancel }: { user: AdminUser; onSave: (tabs: TabId[]) => void; onCancel: () => void }) {
-  const [tabs, setTabs] = useState<TabId[]>(user.tabs)
-  const toggle = (id: TabId) => setTabs((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]))
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    setSaving(true)
+    try {
+      const base = { name: name.trim(), email: email.trim() }
+      const response = await apiFetch(initial ? `/api/professor/alunos/${initial.id}` : "/api/professor/alunos", {
+        method: initial ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(initial ? { ...base, active, ...(password ? { password } : {}) } : { ...base, password }),
+      })
+      if (!response.ok) return setError(await readApiError(response, "Não foi possível salvar o aluno."))
+      onSaved(((await response.json()) as { student: PublicUser }).student)
+    } catch {
+      setError("Falha de conexão. Tente novamente.")
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
-    <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); onSave(tabs) }}>
-      <p className="text-[13px]" style={{ color: "var(--cp-muted)" }}>Defina quais abas <b style={{ color: "var(--cp-text)" }}>{user.name}</b> pode acessar.</p>
-      <div className="grid gap-1.5">
-        {TABS.map((t) => (
-          <label key={t.id} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px]" style={{ background: "var(--cp-card-2)", border: "1px solid var(--cp-border)" }}>
-            <input type="checkbox" checked={tabs.includes(t.id)} onChange={() => toggle(t.id)} className="size-4 accent-[var(--cp-accent)]" />
-            <t.icon className="size-4" />
-            <span className="flex-1"><span className="block font-medium">{t.label}</span><span className="block text-[11px]" style={{ color: "var(--cp-faint)" }}>{t.desc}</span></span>
-          </label>
-        ))}
-      </div>
-      <div className="mt-1 flex justify-end gap-2">
-        <button type="button" className="cp-btn" onClick={onCancel}>Cancelar</button>
-        <button type="submit" className="cp-btn cp-btn-primary"><Check className="size-4" /> Salvar permissões</button>
+    <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => void submit(e)}>
+      <Labeled label="Nome completo" full><input className="cp-input" value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={120} required /></Labeled>
+      <Labeled label="E-mail" full><input type="email" className="cp-input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="aluno@exemplo.com" required /></Labeled>
+      <Labeled label={initial ? "Nova senha (opcional)" : "Senha inicial"} full><input type="password" className="cp-input" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={initial ? "Deixe em branco para manter a senha atual" : "Mínimo de 8 caracteres"} minLength={8} maxLength={72} autoComplete="new-password" required={!initial} /></Labeled>
+      {initial && (
+        <label className="flex items-center gap-2 text-[13px] sm:col-span-2" style={{ color: "var(--cp-muted)" }}>
+          <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="size-4 accent-[var(--cp-accent)]" /> Aluno ativo (pode fazer login)
+        </label>
+      )}
+      {error && <p role="alert" className="text-[12.5px] sm:col-span-2" style={{ color: "var(--cp-rose)" }}>{error}</p>}
+      <div className="mt-1 flex justify-end gap-2 sm:col-span-2">
+        <button type="button" className="cp-btn" onClick={onCancel} disabled={saving}>Cancelar</button>
+        <button type="submit" className="cp-btn cp-btn-primary" disabled={saving}>{initial ? <Check className="size-4" /> : <UserPlus className="size-4" />} {saving ? "Salvando..." : initial ? "Salvar alterações" : "Criar aluno"}</button>
       </div>
     </form>
   )
@@ -1180,7 +1156,7 @@ interface ActionsPanelProps {
   selectedImage?: GalleryImage
   selectedPost?: EventPost
   selectedSong?: Song
-  selectedUser?: AdminUser
+  selectedUser?: PublicUser
   selectedCalEvent?: CalEvent
   selectedPostSignups: number
   onPublishEvent: () => void
@@ -1200,9 +1176,8 @@ interface ActionsPanelProps {
   onEditSong: (item: Song) => void
   onToggleSongPublished: (id: string) => void
   onRemoveSong: (id: string) => void
-  onEditPerms: (user: AdminUser) => void
-  onToggleUserActive: (id: string) => void
-  onRemoveUser: (id: string) => void
+  onEditUser: (user: PublicUser) => void
+  onToggleUserActive: (user: PublicUser) => void
   onRemoveCalEvent: (id: string) => void
 }
 
@@ -1220,14 +1195,20 @@ function ActionsPanel(props: ActionsPanelProps) {
       case "landing":
         return <button type="button" className="cp-btn cp-btn-primary cp-focus" style={ACTION_BTN_STYLE} onClick={props.onSaveLanding}><Check className="size-4" aria-hidden="true" /> Salvar alterações</button>
       case "calendario":
-        return <button type="button" className="cp-btn cp-focus" style={ACTION_BTN_STYLE} onClick={props.onAddCalEvent}><Plus className="size-4" aria-hidden="true" /> Novo evento no dia</button>
+        return (
+          <>
+            <button type="button" className="cp-btn cp-focus" style={ACTION_BTN_STYLE} onClick={props.onAddCalEvent}><Plus className="size-4" aria-hidden="true" /> Novo evento no dia</button>
+            <Link href="/calendario" className="cp-btn cp-focus" style={ACTION_BTN_STYLE}><ArrowUpRight className="size-4" aria-hidden="true" /> Agenda completa</Link>
+          </>
+        )
       case "usuarios":
-        return <button type="button" className="cp-btn cp-focus" style={ACTION_BTN_STYLE} onClick={props.onAddUser}><UserPlus className="size-4" aria-hidden="true" /> Novo usuário</button>
+        return <button type="button" className="cp-btn cp-focus" style={ACTION_BTN_STYLE} onClick={props.onAddUser}><UserPlus className="size-4" aria-hidden="true" /> Novo aluno</button>
       case "eventos":
         return <button type="button" className="cp-btn cp-focus" style={ACTION_BTN_STYLE} onClick={props.onAddEvent}><Plus className="size-4" aria-hidden="true" /> Novo evento</button>
       case "musicas":
         return <button type="button" className="cp-btn cp-focus" style={ACTION_BTN_STYLE} onClick={props.onAddSong}><Plus className="size-4" aria-hidden="true" /> Nova música</button>
       case "chat":
+      case "conta":
         return <p className="text-[12.5px]" style={{ color: "var(--cp-faint)" }}>Nenhuma ação de página nesta seção.</p>
     }
   })()
@@ -1281,11 +1262,10 @@ function ActionsPanel(props: ActionsPanelProps) {
     const user = props.selectedUser
     itemAction = (
       <>
-        <button type="button" className="cp-btn cp-focus" style={ACTION_BTN_STYLE} onClick={() => props.onEditPerms(user)}><Shield className="size-4" aria-hidden="true" /> Permissões</button>
-        <button type="button" className="cp-btn cp-focus" style={ACTION_BTN_STYLE} onClick={() => props.onToggleUserActive(user.id)}>
-          {user.active ? <EyeOff className="size-4" aria-hidden="true" /> : <Check className="size-4" aria-hidden="true" />} {user.active ? "Desativar usuário" : "Ativar usuário"}
+        <button type="button" className="cp-btn cp-focus" style={ACTION_BTN_STYLE} onClick={() => props.onEditUser(user)}><Pencil className="size-4" aria-hidden="true" /> Editar aluno</button>
+        <button type="button" className="cp-btn cp-focus" style={user.active ? dangerStyle : ACTION_BTN_STYLE} onClick={() => props.onToggleUserActive(user)}>
+          {user.active ? <EyeOff className="size-4" aria-hidden="true" /> : <Check className="size-4" aria-hidden="true" />} {user.active ? "Desativar" : "Reativar"} “{user.name}”
         </button>
-        <button type="button" className="cp-btn cp-focus" style={dangerStyle} aria-describedby={`${p}acoes-danger`} onClick={() => props.onRemoveUser(user.id)}><Trash2 className="size-4" aria-hidden="true" /> Remover usuário “{user.name}”</button>
       </>
     )
   } else if (tab === "calendario" && props.selectedCalEvent) {
@@ -1301,7 +1281,6 @@ function ActionsPanel(props: ActionsPanelProps) {
     (tab === "galeria" && props.selectedImage) ||
     (tab === "eventos" && props.selectedPost) ||
     (tab === "musicas" && props.selectedSong) ||
-    (tab === "usuarios" && props.selectedUser) ||
     (tab === "calendario" && props.selectedCalEvent),
   )
 
@@ -1344,8 +1323,7 @@ type DialogState =
   | { type: "rsvps"; post: EventPost }
   | { type: "song"; item?: Song }
   | { type: "cal"; date: string }
-  | { type: "user" }
-  | { type: "perms"; user: AdminUser }
+  | { type: "user"; item?: PublicUser }
 
 export default function CapoeiraDashboard() {
   const [dark, setDark] = useLocalStorage("cp-dashboard-dark", true)
@@ -1356,12 +1334,13 @@ export default function CapoeiraDashboard() {
   const [dialog, setDialog] = useState<DialogState>(null)
   const [toast, setToast] = useState<{ id: string; msg: string } | null>(null)
 
-  const { logout } = useAuth()
-  const [students, setStudents] = useState<Student[]>([])
+  const { user, logout } = useAuth()
+  const userName = user?.name ?? "Professor"
+  const [users, setUsers] = useState<PublicUser[]>([])
+  const students = useMemo(() => users.map(toStudent), [users])
   const [images, setImages] = useLocalStorage<GalleryImage[]>(SITE_KEYS.gallery, DEFAULT_GALLERY)
   const [landing, setLanding] = useLocalStorage<LandingContent>(SITE_KEYS.landing, DEFAULT_LANDING)
   const [calEvents, setCalEvents] = useState<CalEvent[]>([])
-  const [users, setUsers] = useLocalStorage<AdminUser[]>("cp-users", SEED_USERS)
   const [conversations, setConversations] = useLocalStorage<Conversation[]>("cp-conversations", SEED_CONVERSATIONS)
   const [posts, setPosts] = useLocalStorage<EventPost[]>(SITE_KEYS.events, DEFAULT_EVENTS)
   const [rsvps, setRsvps] = useLocalStorage<RsvpMap>(SITE_KEYS.rsvps, DEFAULT_RSVPS)
@@ -1383,6 +1362,11 @@ export default function CapoeiraDashboard() {
     window.setTimeout(() => setToast((t) => (t && t.msg === msg ? null : t)), 2600)
   }
 
+  // Remove a lista de usuários fictícia (com senhas) gravada por versões anteriores.
+  useEffect(() => {
+    window.localStorage.removeItem("cp-users")
+  }, [])
+
   // Alunos e agenda vêm do backend.
   useEffect(() => {
     let active = true
@@ -1397,7 +1381,7 @@ export default function CapoeiraDashboard() {
     ])
       .then(([a, b]) => {
         if (!active) return
-        setStudents(a.students.map(toStudent))
+        setUsers(a.students)
         setCalEvents(b.events.map(toCalEvent))
       })
       .catch((e: Error) => {
@@ -1434,6 +1418,26 @@ export default function CapoeiraDashboard() {
     setCalEvents((l) => l.filter((e) => e.id !== id))
     say("Evento removido")
     clearSelection()
+  }
+
+  const saveStudent = (saved: PublicUser) =>
+    setUsers((l) => sortByName([...l.filter((u) => u.id !== saved.id), saved]))
+
+  const toggleStudent = async (student: PublicUser) => {
+    try {
+      const response = await apiFetch(
+        `/api/professor/alunos/${student.id}`,
+        student.active
+          ? { method: "DELETE" }
+          : { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ active: true }) },
+      )
+      if (!response.ok) return say(await readApiError(response, "Não foi possível atualizar o aluno."))
+      const data = (await response.json()) as { student: PublicUser }
+      saveStudent(data.student)
+      say(data.student.active ? "Aluno reativado" : "Aluno desativado")
+    } catch {
+      say("Falha de conexão. Tente novamente.")
+    }
   }
 
   const go = (t: TabId) => {
@@ -1474,7 +1478,7 @@ export default function CapoeiraDashboard() {
       case "galeria": return selectedImage ? `Imagem “${selectedImage.alt}” selecionada` : "Nenhum item selecionado"
       case "eventos": return selectedPost ? `Evento “${selectedPost.title}” selecionado` : "Nenhum item selecionado"
       case "musicas": return selectedSong ? `Música “${selectedSong.title}” selecionada` : "Nenhum item selecionado"
-      case "usuarios": return selectedUser ? `Usuário “${selectedUser.name}” selecionado` : "Nenhum item selecionado"
+      case "usuarios": return selectedUser ? `Aluno “${selectedUser.name}” selecionado` : "Nenhum item selecionado"
       case "calendario": return selectedCalEvent ? `Evento “${selectedCalEvent.title}” selecionado` : "Nenhum item selecionado"
       default: return "Nenhum item selecionado"
     }
@@ -1517,9 +1521,8 @@ export default function CapoeiraDashboard() {
       onEditSong={(item) => setDialog({ type: "song", item })}
       onToggleSongPublished={(id) => setSongs((l) => l.map((x) => (x.id === id ? { ...x, published: !x.published } : x)))}
       onRemoveSong={(id) => { setSongs((l) => l.filter((x) => x.id !== id)); clearSelection() }}
-      onEditPerms={(user) => setDialog({ type: "perms", user })}
-      onToggleUserActive={(id) => setUsers((l) => l.map((x) => (x.id === id ? { ...x, active: !x.active } : x)))}
-      onRemoveUser={(id) => { setUsers((l) => l.filter((x) => x.id !== id)); clearSelection() }}
+      onEditUser={(item) => setDialog({ type: "user", item })}
+      onToggleUserActive={(item) => void toggleStudent(item)}
       onRemoveCalEvent={(id) => void removeCalEvent(id)}
     />
   )
@@ -1552,10 +1555,10 @@ export default function CapoeiraDashboard() {
           </nav>
           <div className="mt-auto rounded-2xl p-3" style={{ background: "var(--cp-card-2)", border: "1px solid var(--cp-border)" }}>
             <div className="flex items-center gap-2.5">
-              <span className="grid size-10 place-items-center rounded-full text-[12px] font-bold" style={{ background: "color-mix(in srgb, var(--cp-accent) 20%, transparent)", color: "var(--cp-accent)" }}>MJ</span>
+              <span className="grid size-10 place-items-center rounded-full text-[12px] font-bold" style={{ background: "color-mix(in srgb, var(--cp-accent) 20%, transparent)", color: "var(--cp-accent)" }}>{initials(userName)}</span>
               <div className="min-w-0">
-                <p className="truncate text-[13px] font-semibold">Mestre João</p>
-                <p className="truncate text-[11px]" style={{ color: "var(--cp-faint)" }}>Administrador</p>
+                <p className="truncate text-[13px] font-semibold">{userName}</p>
+                <p className="truncate text-[11px]" style={{ color: "var(--cp-faint)" }}>Professor</p>
               </div>
             </div>
             <button type="button" className="cp-nav-item mt-2 !py-2 text-[12.5px]" onClick={() => void logout()}>
@@ -1588,7 +1591,7 @@ export default function CapoeiraDashboard() {
               <Bell className="size-4.5" />
               {unread > 0 && <span className="absolute right-2 top-2 size-2 rounded-full bg-[var(--cp-rose)]" />}
             </button>
-            <span className="grid size-10 flex-none place-items-center rounded-full text-[12px] font-bold" style={{ background: "color-mix(in srgb, var(--cp-accent) 20%, transparent)", color: "var(--cp-accent)" }}>MJ</span>
+            <span className="grid size-10 flex-none place-items-center rounded-full text-[12px] font-bold" style={{ background: "color-mix(in srgb, var(--cp-accent) 20%, transparent)", color: "var(--cp-accent)" }}>{initials(userName)}</span>
           </header>
 
           {/* content */}
@@ -1603,6 +1606,12 @@ export default function CapoeiraDashboard() {
                 {tab === "chat" && <ChatView conversations={conversations} setConversations={setConversations} />}
                 {tab === "eventos" && <EventsView posts={posts} rsvps={rsvps} selectedId={selectedId} onSelect={select} />}
                 {tab === "musicas" && <SongsView songs={songs} selectedId={selectedId} onSelect={select} />}
+                {tab === "conta" && (
+                  <>
+                    <SectionHead title="Minha conta" desc={user ? `${user.name} · ${user.email}` : undefined} />
+                    <ChangePasswordForm />
+                  </>
+                )}
               </motion.div>
             </AnimatePresence>
           </main>
@@ -1665,8 +1674,8 @@ export default function CapoeiraDashboard() {
               </nav>
               <div className="mt-auto rounded-2xl p-3" style={{ background: "var(--cp-card-2)", border: "1px solid var(--cp-border)" }}>
                 <div className="flex items-center gap-2.5">
-                  <span className="grid size-10 place-items-center rounded-full text-[12px] font-bold" style={{ background: "color-mix(in srgb, var(--cp-accent) 20%, transparent)", color: "var(--cp-accent)" }}>MJ</span>
-                  <div className="min-w-0"><p className="truncate text-[13px] font-semibold">Mestre João</p><p className="truncate text-[11px]" style={{ color: "var(--cp-faint)" }}>Administrador</p></div>
+                  <span className="grid size-10 place-items-center rounded-full text-[12px] font-bold" style={{ background: "color-mix(in srgb, var(--cp-accent) 20%, transparent)", color: "var(--cp-accent)" }}>{initials(userName)}</span>
+                  <div className="min-w-0"><p className="truncate text-[13px] font-semibold">{userName}</p><p className="truncate text-[11px]" style={{ color: "var(--cp-faint)" }}>Professor</p></div>
                 </div>
               </div>
             </motion.aside>
@@ -1743,26 +1752,14 @@ export default function CapoeiraDashboard() {
           </Modal>
         )}
         {dialog?.type === "user" && (
-          <Modal title="Novo usuário" onClose={() => setDialog(null)} wide>
-            <UserForm
+          <Modal title={dialog.item ? "Editar aluno" : "Novo aluno"} onClose={() => setDialog(null)}>
+            <StudentForm
+              initial={dialog.item}
               onCancel={() => setDialog(null)}
-              onSave={(v) => {
-                setUsers((l) => [...l, { id: uid(), ...v }])
+              onSaved={(student) => {
+                saveStudent(student)
                 setDialog(null)
-                say(`Usuário @${v.username} criado`)
-              }}
-            />
-          </Modal>
-        )}
-        {dialog?.type === "perms" && (
-          <Modal title={`Permissões · ${dialog.user.name}`} onClose={() => setDialog(null)}>
-            <PermsForm
-              user={dialog.user}
-              onCancel={() => setDialog(null)}
-              onSave={(tabs) => {
-                setUsers((l) => l.map((x) => (x.id === dialog.user.id ? { ...x, tabs } : x)))
-                setDialog(null)
-                say("Permissões atualizadas")
+                say(dialog.item ? "Aluno atualizado" : "Aluno criado")
               }}
             />
           </Modal>
