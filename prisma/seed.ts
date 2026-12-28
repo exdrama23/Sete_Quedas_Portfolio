@@ -5,6 +5,7 @@ import { hash } from "bcryptjs";
 
 import { classEvents, WEEK_DAYS } from "../data/calendar";
 import { PrismaClient } from "../generated/prisma/client";
+import { newPasswordSchema } from "../lib/validations/auth";
 
 const CORDA_TO_COLOR: Record<string, string> = {
   verde: "green",
@@ -64,8 +65,11 @@ async function main() {
     let professor = null as { id: string; email: string } | null;
 
     if (email && password) {
-      if (password.length < 8) {
-        throw new Error("PROFESSOR_PASSWORD deve ter ao menos 8 caracteres.");
+      const passwordCheck = newPasswordSchema.safeParse(password);
+      if (!passwordCheck.success) {
+        throw new Error(
+          `PROFESSOR_PASSWORD: ${passwordCheck.error.issues[0].message}`,
+        );
       }
 
       const passwordHash = await hash(password, 12);

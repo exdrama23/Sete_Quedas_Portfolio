@@ -55,7 +55,6 @@ export async function PATCH(request: NextRequest) {
 
     const response = NextResponse.json({
       ok: true,
-      accessToken: tokens.accessToken,
       expiresIn: tokens.accessMaxAge,
     });
 

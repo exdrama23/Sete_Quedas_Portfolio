@@ -4,6 +4,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { hash } from "bcryptjs";
 
 import { PrismaClient } from "../generated/prisma/client";
+import { newPasswordSchema } from "../lib/validations/auth";
 
 function readArg(flag: string): string | undefined {
   const index = process.argv.indexOf(flag);
@@ -44,8 +45,9 @@ async function main() {
     throw new Error("E-mail inválido.");
   }
 
-  if (password.length < 8) {
-    throw new Error("A senha deve ter ao menos 8 caracteres.");
+  const passwordCheck = newPasswordSchema.safeParse(password);
+  if (!passwordCheck.success) {
+    throw new Error(passwordCheck.error.issues[0].message);
   }
 
   const prisma = createClient();

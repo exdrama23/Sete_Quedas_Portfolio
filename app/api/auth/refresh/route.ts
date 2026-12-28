@@ -66,7 +66,6 @@ export async function POST(request: NextRequest) {
 
     const response = NextResponse.json({
       user: toPublicUser(user),
-      accessToken: tokens.accessToken,
       expiresIn: tokens.accessMaxAge,
     });
 

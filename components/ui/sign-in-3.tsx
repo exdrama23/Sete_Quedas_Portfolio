@@ -3,7 +3,7 @@
 import { useId, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { EyeIcon, EyeOffIcon, StarIcon, UserIcon } from "lucide-react"
+import { EyeIcon, EyeOffIcon, StarIcon } from "lucide-react"
 
 import { AvatarPhoto } from "@/components/ui/sign-in-3-utils/avatar"
 import { Button } from "@/components/ui/sign-in-3-utils/button"
@@ -32,8 +32,6 @@ type SocialProvider = {
 
 const providers: SocialProvider[] = [
   { label: "Google", icon: Icons.Google },
-  { label: "Apple", icon: Icons.Apple },
-  { label: "GitHub", icon: Icons.GitHub },
 ]
 
 export function SignIn({ redirectTo }: { redirectTo?: string }) {
@@ -91,12 +89,6 @@ export function SignIn({ redirectTo }: { redirectTo?: string }) {
       <section className="flex flex-col items-center justify-center px-6 py-10">
         <div className="flex w-full max-w-sm flex-col items-center gap-8">
           <div className="flex flex-col items-center gap-4">
-            <div className="relative flex size-14 items-center justify-center">
-              <div className="absolute inset-0 scale-125 rounded-full bg-primary/10 [mask-image:linear-gradient(to_bottom,black_20%,transparent_100%)]" />
-              <div className="relative z-10 flex size-14 items-center justify-center rounded-full bg-card ring-1 ring-inset ring-primary/10">
-                <UserIcon aria-hidden="true" className="size-6 text-primary" />
-              </div>
-            </div>
             <div className="text-center">
               <h1 className="text-xl font-semibold tracking-tight text-balance sm:text-2xl">
                 Entre na sua conta
@@ -189,13 +181,6 @@ export function SignIn({ redirectTo }: { redirectTo?: string }) {
                   Continuar com {label}
                 </Button>
               ))}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-0.5 text-sm text-muted-foreground">
-              <span>Ainda não tem conta?</span>
-              <Button variant="link" className="h-auto p-0" asChild>
-                <Link href="/sign-up">Cadastre-se</Link>
-              </Button>
             </div>
           </div>
         </div>

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiFetch, readApiError } from "@/lib/api-client";
+import { newPasswordSchema } from "@/lib/validations/auth";
 
 export default function ChangePasswordForm() {
   const [currentPassword, setCurrentPassword] = useState("");
@@ -21,8 +22,9 @@ export default function ChangePasswordForm() {
     setError(null);
     setSuccess(null);
 
-    if (newPassword.length < 8) {
-      setError("A nova senha deve ter ao menos 8 caracteres.");
+    const passwordCheck = newPasswordSchema.safeParse(newPassword);
+    if (!passwordCheck.success) {
+      setError(passwordCheck.error.issues[0].message);
       return;
     }
 
