@@ -7,7 +7,7 @@ export default function MusicasPage() {
     <MotionProvider>
       <Navigation />
       <MusicDiscSection />
-      <footer className="bg-stone-950 px-6 py-12 text-center text-sm text-stone-500">
+      <footer className="bg-[#121212] px-6 pb-36 pt-12 text-center text-sm text-[#b3b3b3] lg:pl-72">
         <p>&copy; {new Date().getFullYear()} Capoeira Angola. Feito com axe.</p>
       </footer>
     </MotionProvider>

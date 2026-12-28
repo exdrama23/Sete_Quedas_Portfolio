@@ -34,6 +34,7 @@ model User {
   professor   User?   @relation("ProfessorStudents", fields: [professorId], references: [id], onDelete: SetNull)
   students    User[]  @relation("ProfessorStudents")
   events      ClassEvent[] @relation("ProfessorEvents")
+  songs       Song[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -66,6 +67,17 @@ model ClassEvent {
   updatedAt DateTime @updatedAt
 
   @@index([professorId, startTime])
+}
+
+model EventRsvp {
+  id      String     @id @default(cuid())
+  eventId String
+  event   ClassEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name    String     @db.VarChar(80)
+
+  createdAt DateTime @default(now())
+
+  @@index([eventId])
 }
 
 model GalleryFolder {
@@ -106,13 +118,25 @@ model LandingSection {
   updatedAt DateTime @updatedAt
 }
 
-model EventRsvp {
-  id      String     @id @default(cuid())
-  eventId String
-  event   ClassEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  name    String     @db.VarChar(80)
+model Song {
+  id            String  @id @default(cuid())
+  title         String
+  artist        String  @default("")
+  style         String  @default("")
+  year          String  @default("")
+  description   String  @default("")
+  audioUrl      String  @default("")
+  audioPublicId String?
+  imageUrl      String  @default("")
+  imagePublicId String?
+  rights        Boolean @default(false)
+  published     Boolean @default(true)
+
+  createdById String
+  createdBy   User   @relation(fields: [createdById], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  @@index([eventId])
+  @@index([createdById, createdAt])
 }
