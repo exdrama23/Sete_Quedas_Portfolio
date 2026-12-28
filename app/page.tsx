@@ -9,7 +9,7 @@ import Mestres from "@/components/sections/Mestres"
 import CtaSection from "@/components/sections/CtaSection"
 import AboutSection from "@/components/sections/Aboult"
 import StackedSection from "@/components/ui/ScrollReveal"
-import RecordsSection from "@/components/sections/RecordsSection"
+// import RecordsSection from "@/components/sections/RecordsSection"
 import HorizontalTimeline from "@/components/sections/Timeline"
 import { readPublicLanding } from "@/lib/landing"
 import type { LandingSectionKey, LandingValues } from "@/lib/landing-sections"
@@ -22,7 +22,8 @@ const SECTIONS: Record<LandingSectionKey, (content: LandingValues, items: Landin
   ),
   mestres: (content, items) => <Mestres content={content} items={items} />,
   sobre: (content) => <AboutSection content={content} />,
-  musicas: (content) => <RecordsSection content={content} />,
+  // musicas: (content) => <RecordsSection content={content} />,
+  musicas: () => null, // seção de músicas desativada por enquanto
   timeline: (_, items) => <HorizontalTimeline items={items} />,
   contato: (content) => <CtaSection content={content} />,
   rodape: (content) => (

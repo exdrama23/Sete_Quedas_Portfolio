@@ -142,7 +142,7 @@ const TABS: {
   { id: "calendario", label: "Calendário", short: "Agenda", icon: CalendarDays, desc: "Aulas, rodas e ensaios" },
   { id: "usuarios", label: "Usuários", short: "Usuários", icon: Users, desc: "Contas de acesso dos alunos" },
   { id: "eventos", label: "Eventos", short: "Eventos", icon: Megaphone, desc: "Publique eventos com imagem e data" },
-  { id: "musicas", label: "Músicas", short: "Músicas", icon: Disc3, desc: "Adicione faixas e confirme os direitos autorais" },
+  // { id: "musicas", label: "Músicas", short: "Músicas", icon: Disc3, desc: "Adicione faixas e confirme os direitos autorais" },
   { id: "conta", label: "Minha conta", short: "Conta", icon: KeyRound, desc: "Altere sua senha de acesso" },
 ]
 
@@ -471,7 +471,7 @@ function OverviewView({ students, posts, conversations, onGo }: { students: Stud
               { t: "calendario" as TabId, label: "Gerenciar calendário", icon: CalendarDays },
               { t: "usuarios" as TabId, label: "Criar usuário", icon: UserPlus },
               { t: "landing" as TabId, label: "Editar landing page", icon: PanelsTopLeft },
-              { t: "musicas" as TabId, label: "Gerenciar músicas", icon: Disc3 },
+              // { t: "musicas" as TabId, label: "Gerenciar músicas", icon: Disc3 },
             ].map((a) => (
               <button key={a.t} type="button" onClick={() => onGo(a.t)} className="cp-nav-item" style={{ background: "var(--cp-card-2)", border: "1px solid var(--cp-border)" }}>
                 <a.icon className="size-4.5" />
@@ -612,7 +612,8 @@ function LandingView({ sections, loading, busy, canImport, onImport, onOpen }: {
       />
       {loading ? <Empty>Carregando seções...</Empty> : sections.length === 0 ? <Empty>Não foi possível carregar as seções. Recarregue a página.</Empty> : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 2xl:grid-cols-3">
-          {sections.map((section) => {
+          {/* card de Músicas oculto por enquanto; antes: sections.map */}
+          {sections.filter((s) => s.key !== "musicas").map((section) => {
             const def = findLandingSection(section.key)!
             const entries = [
               ...def.fields.map((f) => ({ type: f.type, value: section.content[f.id] })),
@@ -1894,7 +1895,7 @@ export default function CapoeiraDashboard() {
                 {tab === "calendario" && <CalendarView events={calEvents} month={month} setMonth={setMonth} selected={selectedDay} setSelected={setSelectedDay} selectedId={selectedId} onSelect={select} />}
                 {tab === "usuarios" && <UsersView users={users} selectedId={selectedId} onSelect={select} />}
                 {tab === "eventos" && <EventsView posts={posts} selectedId={selectedId} onSelect={select} />}
-                {tab === "musicas" && <SongsView songs={songs} loading={songsAdmin.loading} selectedIds={songIds} onSelect={(id) => setSongIds((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]))} onSelectAll={setSongIds} />}
+                {/* {tab === "musicas" && <SongsView songs={songs} loading={songsAdmin.loading} selectedIds={songIds} onSelect={(id) => setSongIds((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]))} onSelectAll={setSongIds} />} */}
                 {tab === "conta" && (
                   <>
                     <SectionHead title="Minha conta" desc={user ? `${user.name} · ${user.email}` : undefined} />
