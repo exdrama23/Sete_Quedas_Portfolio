@@ -1,6 +1,8 @@
 "use client"
 
 import * as React from "react"
+import { createPortal } from "react-dom"
+import { useRouter } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   Calendar as CalendarIcon,
@@ -15,6 +17,8 @@ import {
   Filter,
   Loader2,
   Tag as TagIcon,
+  Maximize2,
+  Minimize2,
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -47,6 +51,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { useExpanded } from "@/components/ui/use-expanded"
 
 // ---------------------------------------------------------------------------
 // Types & Constants
@@ -71,6 +76,8 @@ export interface Event {
   color: EventColor
   category: string
   tags: string[]
+  /** Quando presente, o clique navega em vez de abrir o diálogo. */
+  href?: string
 }
 
 export type CalendarView = "month" | "week" | "day" | "agenda"
@@ -429,6 +436,7 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
   const [selectedEvent, setSelectedEvent] = React.useState<Event | null>(null)
   const [detailError, setDetailError] = React.useState<string | null>(null)
   const [deletingId, setDeletingId] = React.useState<string | null>(null)
+  const [expanded, setExpanded] = useExpanded()
 
   const filtered = React.useMemo(() => {
     return events.filter((e) => {
@@ -442,6 +450,12 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
       return true
     })
   }, [events, categoryFilter, colorFilter, search])
+
+  const router = useRouter()
+  const openDetail = (ev: Event) => {
+    if (ev.href) router.push(ev.href)
+    else setSelectedEvent(ev)
+  }
 
   const handleSave = async (ev: Event) => {
     if (!canManage || !onSave) {
@@ -515,7 +529,7 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
   // -----------------------------------------------------------------------
 
   const renderMonth = () => (
-    <div className="grid grid-cols-7 gap-px bg-white/10 rounded-xl overflow-hidden border border-white/10">
+    <div className={cn("grid grid-cols-7 gap-px bg-white/10 rounded-xl overflow-hidden border border-white/10", expanded && "min-h-full grid-rows-[auto_repeat(6,1fr)]")}>
       {/* Header */}
       {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((d) => (
         <div key={d} className="bg-[#1a1a1d] px-2 py-2 text-center text-xs font-medium text-stone-500 uppercase tracking-wider">
@@ -561,7 +575,7 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
                   compact
                   onClick={(e) => {
                     e?.stopPropagation?.()
-                    setSelectedEvent(ev)
+                    openDetail(ev)
                   }}
                 />
               ))}
@@ -576,7 +590,7 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
   )
 
   const renderWeek = () => (
-    <div className="border border-white/10 rounded-xl overflow-hidden bg-[#121214]">
+    <div className={cn("border border-white/10 rounded-xl overflow-hidden bg-[#121214]", expanded && "h-full flex flex-col")}>
       {/* Week header */}
       <div className="grid grid-cols-8 border-b border-white/10 bg-[#1a1a1d]">
         <div className="p-3 border-r border-white/10 text-xs text-stone-500 flex items-center justify-center">
@@ -609,7 +623,7 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
       </div>
 
       {/* Time grid */}
-      <div className="grid grid-cols-8 max-h-[520px] overflow-auto">
+      <div className={cn("grid grid-cols-8 overflow-auto", expanded ? "flex-1 min-h-0" : "max-h-[520px]")}>
         {/* Hours column */}
         <div className="border-r border-white/10 bg-[#121214]">
           {HOURS.map((h) => (
@@ -640,7 +654,7 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
                 return (
                   <button
                     key={ev.id}
-                    onClick={() => setSelectedEvent(ev)}
+                    onClick={() => openDetail(ev)}
                     style={{ top: `${top}px`, height: `${height}px` }}
                     className={cn(
                       "absolute left-1 right-1 rounded-md border px-2 py-1 text-left overflow-hidden shadow-sm hover:brightness-110 transition-all flex flex-col justify-center",
@@ -693,7 +707,7 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
             return (
               <button
                 key={ev.id}
-                onClick={() => setSelectedEvent(ev)}
+                onClick={() => openDetail(ev)}
                 style={{ top: `${top}px`, height: `${height}px` }}
                 className={cn(
                   "absolute left-[88px] right-3 rounded-lg border px-3 py-2 text-left shadow-sm hover:scale-[1.01] hover:brightness-110 transition-all flex flex-col justify-center",
@@ -761,7 +775,7 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
                 return (
                   <Card
                     key={ev.id}
-                    onClick={() => setSelectedEvent(ev)}
+                    onClick={() => openDetail(ev)}
                     className="bg-[#121214] border-white/10 hover:bg-[#1a1a1d] cursor-pointer transition-colors overflow-hidden group"
                   >
                     <CardContent className="p-4 flex gap-4">
@@ -803,8 +817,14 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
   // Render
   // -----------------------------------------------------------------------
 
-  return (
-    <div className={cn("w-full flex flex-col gap-4", className)}>
+  const content = (
+    <div
+      className={cn(
+        "w-full flex flex-col gap-4",
+        className,
+        expanded && "fixed inset-0 z-[210] h-dvh overflow-y-auto bg-[#121214] text-stone-200 p-3 sm:p-6",
+      )}
+    >
       {/* Toolbar */}
       <div className="flex flex-col gap-3">
         {/* Top row: search + actions */}
@@ -945,10 +965,13 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
             {view === "agenda" && `Agenda • ${filtered.length} aulas`}
           </h2>
 
-          <div className="hidden sm:flex items-center gap-2 text-xs text-stone-500">
+          <div className="flex items-center gap-2 text-xs text-stone-500">
             <span className="hidden lg:inline">{filtered.length} de {events.length} aulas</span>
+            <Button variant="ghost" size="sm" onClick={() => setExpanded((v) => !v)} aria-pressed={expanded} className="h-8 gap-2 text-stone-300 hover:text-stone-100 hover:bg-white/10">
+              {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+              {expanded ? "Reduzir" : "Ampliar"}
+            </Button>
           </div>
-          <div className="sm:hidden w-20" />
         </div>
       </div>
 
@@ -960,6 +983,7 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.2 }}
+          className={cn(expanded && "flex-1 min-h-[320px] overflow-auto")}
         >
           {view === "month" && renderMonth()}
           {view === "week" && renderWeek()}
@@ -1084,4 +1108,6 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
       )}
     </div>
   )
+
+  return expanded ? createPortal(content, document.body) : content
 }

@@ -132,3 +132,9 @@ body {
   content-visibility: auto;
   contain-intrinsic-size: auto 720px;
 }
+
+/* Calendário ampliado (z-210): diálogos e menus precisam ficar acima dele. */
+body[data-calendar-expanded] > .z-50,
+body[data-calendar-expanded] > [data-radix-popper-content-wrapper] {
+  z-index: 220 !important;
+}

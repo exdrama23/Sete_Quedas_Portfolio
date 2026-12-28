@@ -11,6 +11,11 @@ datasource db {
   provider = "postgresql"
 }
 
+enum EventKind {
+  AULA
+  EVENTO
+}
+
 enum Role {
   PROFESSOR
   ALUNO
@@ -46,6 +51,13 @@ model ClassEvent {
   color       String   @default("green")
   category    String   @default("Iniciante")
   tags        String[] @default([])
+
+  kind      EventKind   @default(AULA)
+  published Boolean     @default(true)
+  location  String      @default("")
+  images    Json        @default("[]")
+  capacity  Int?
+  rsvps     EventRsvp[]
 
   professorId String
   professor   User   @relation("ProfessorEvents", fields: [professorId], references: [id], onDelete: Cascade)
@@ -92,4 +104,15 @@ model LandingSection {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model EventRsvp {
+  id      String     @id @default(cuid())
+  eventId String
+  event   ClassEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name    String     @db.VarChar(80)
+
+  createdAt DateTime @default(now())
+
+  @@index([eventId])
 }

@@ -5,7 +5,7 @@ import { motion } from "framer-motion"
 
 import { EventManager, type Event, type EventColor } from "@/components/ui/event-manager"
 import { apiFetch, readApiError } from "@/lib/api-client"
-import type { CalendarEventDTO } from "@/lib/event-types"
+import { eventPath, type CalendarEventDTO } from "@/lib/event-types"
 
 function toEvent(dto: CalendarEventDTO): Event {
   return {
@@ -17,6 +17,7 @@ function toEvent(dto: CalendarEventDTO): Event {
     color: dto.color as EventColor,
     category: dto.category,
     tags: dto.tags,
+    href: dto.kind === "EVENTO" && dto.published ? eventPath(dto) : undefined,
   }
 }
 
@@ -168,7 +169,7 @@ export default function CalendarioSection({ initialEvents, canManage }: Calendar
             onSave={handleSave}
             onDelete={handleDelete}
             canManage={canManage}
-            initialDate={events[0]?.startTime ?? new Date()}
+            initialDate={new Date()}
             categories={[...CATEGORIES]}
             className=""
           />

@@ -1,3 +1,4 @@
+import type { EventImage } from "@/lib/event-types";
 import type { Role } from "@/lib/auth/types";
 
 interface UserLike {
@@ -20,10 +21,22 @@ interface EventLike {
   category: string;
   tags: string[];
   professorId: string;
+  kind: "AULA" | "EVENTO";
+  published: boolean;
+  location: string;
+  images: unknown;
+  capacity: number | null;
+  _count?: { rsvps: number };
 }
 
 function toIso(value: Date | string): string {
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+}
+
+export function toEventImages(value: unknown): EventImage[] {
+  return Array.isArray(value)
+    ? value.filter((image): image is EventImage => typeof image?.url === "string")
+    : [];
 }
 
 export function toPublicUser(user: UserLike) {
@@ -49,5 +62,11 @@ export function toEventResponse(event: EventLike) {
     category: event.category,
     tags: event.tags,
     professorId: event.professorId,
+    kind: event.kind,
+    published: event.published,
+    location: event.location,
+    images: toEventImages(event.images),
+    capacity: event.capacity,
+    signups: event._count?.rsvps ?? 0,
   };
 }
