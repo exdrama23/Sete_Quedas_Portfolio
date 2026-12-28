@@ -1,8 +1,4 @@
-// Conteúdo do site compartilhado entre o painel (/dashboard) e as páginas públicas.
-// Sem backend: a fonte é o localStorage do navegador (mesma origem).
-// Para produção multi-usuário, troque as funções read*/notify por chamadas de API.
-
-import { galleryImages } from "@/data/gallery"
+// Conteúdo do site e leitura dos dados antigos do localStorage (usados só na importação).
 
 export interface LandingContent {
   heroKicker: string
@@ -18,34 +14,6 @@ export interface LandingContent {
   aboutImage: string
 }
 
-export interface GalleryItem {
-  id: string
-  src: string
-  alt: string
-  category: string
-  visible: boolean
-}
-
-export interface EventItem {
-  id: string
-  title: string
-  date: string // YYYY-MM-DD
-  time: string
-  location: string
-  image: string
-  description: string
-  published: boolean
-  capacity?: number
-}
-
-export interface RsvpAttendee {
-  id: string
-  name: string
-  at: string
-}
-
-export type RsvpMap = Record<string, RsvpAttendee[]>
-
 export interface Song {
   id: string
   title: string
@@ -58,20 +26,15 @@ export interface Song {
   published: boolean
   /** O professor confirma que detém os direitos / autorização de uso. */
   rights: boolean
+  /** Áudio hospedado fora da Cloudinary (URL informada pelo professor). */
+  external?: boolean
 }
 
 /** Chaves versionadas para evitar conflito com formatos antigos. */
 export const SITE_KEYS = {
   landing: "cp-landing-v2",
-  gallery: "cp-gallery-v2",
-  events: "cp-events-v2",
-  rsvps: "cp-rsvps-v1",
-  myRsvps: "cp-my-rsvp-v1",
   songs: "cp-songs-v1",
 } as const
-
-/** Evento disparado ao salvar no painel (mesma aba). */
-export const SITE_CONTENT_EVENT = "cp-content-updated"
 
 export const DEFAULT_LANDING: LandingContent = {
   heroKicker: "Arte • Luta • Tradição",
@@ -91,79 +54,6 @@ export const DEFAULT_LANDING: LandingContent = {
     "https://images.unsplash.com/photo-1541701494587-cb58502866ab?q=80&w=2000&auto=format&fit=crop",
 }
 
-/** Galeria inicial = a galeria real do site, para o painel editar o que já existe. */
-export const DEFAULT_GALLERY: GalleryItem[] = galleryImages.map((g) => ({
-  id: g.id,
-  src: g.url,
-  alt: g.title,
-  category: g.category,
-  visible: true,
-}))
-
-const evImg = (seed: string) => `https://picsum.photos/seed/${seed}/1200/900`
-
-/** Eventos iniciais (compartilhados entre o painel e a página pública). */
-export const DEFAULT_EVENTS: EventItem[] = [
-  {
-    id: "e1",
-    title: "Roda de Angola na Praça",
-    date: "2026-12-19",
-    time: "17:00",
-    location: "Praça Central · Nossa Senhora do Socorro",
-    image: evImg("roda-praca-sete-quedas"),
-    description:
-      "Roda aberta ao público com batizado de cordas, apresentação dos alunos e convidados. Traga sua energia e venha gingar com a gente.",
-    published: true,
-    capacity: 80,
-  },
-  {
-    id: "e2",
-    title: "Oficina de Berimbau",
-    date: "2027-01-10",
-    time: "09:00",
-    location: "Sede do Grupo · Marcos Freire II",
-    image: evImg("oficina-berimbau-sete-quedas"),
-    description:
-      "Aprenda os toques, a afinação e a manutenção do berimbau com os mestres do grupo. Vagas limitadas, instrumentos disponíveis no local.",
-    published: true,
-    capacity: 30,
-  },
-  {
-    id: "e3",
-    title: "Encontro de Grupos",
-    date: "2027-02-07",
-    time: "14:00",
-    location: "Ginásio Municipal · Aracaju",
-    image: evImg("encontro-grupos-sete-quedas"),
-    description:
-      "Integração entre grupos de capoeira da região, com oficinas, rodas e apresentações culturais durante todo o dia.",
-    published: false,
-    capacity: 200,
-  },
-]
-
-/** Inscrições iniciais de demonstração (mesmas chaves usadas pelo painel). */
-export const DEFAULT_RSVPS: RsvpMap = {
-  e1: [
-    { id: "r1", name: "Ana Beatriz", at: "2026-12-01T10:12:00.000Z" },
-    { id: "r2", name: "Bruno Lima", at: "2026-12-01T14:03:00.000Z" },
-    { id: "r3", name: "Carla Souza", at: "2026-12-02T09:40:00.000Z" },
-    { id: "r4", name: "Diego Alves", at: "2026-12-03T18:22:00.000Z" },
-    { id: "r5", name: "Elisa Rocha", at: "2026-12-04T11:05:00.000Z" },
-    { id: "r6", name: "Felipe Dias", at: "2026-12-05T16:47:00.000Z" },
-    { id: "r7", name: "Gabriela Nunes", at: "2026-12-06T08:30:00.000Z" },
-    { id: "r8", name: "Henrique Melo", at: "2026-12-07T20:15:00.000Z" },
-  ],
-  e2: [
-    { id: "r9", name: "Ana Beatriz", at: "2026-12-02T10:00:00.000Z" },
-    { id: "r10", name: "Bruno Lima", at: "2026-12-02T10:05:00.000Z" },
-    { id: "r11", name: "Elisa Rocha", at: "2026-12-03T15:30:00.000Z" },
-    { id: "r12", name: "Carla Souza", at: "2026-12-04T09:10:00.000Z" },
-  ],
-  e3: [{ id: "r13", name: "Diego Alves", at: "2026-12-05T12:00:00.000Z" }],
-}
-
-/** Faixas iniciais. Áudios reais de demonstração; substitua no painel. */
 export const DEFAULT_SONGS: Song[] = [
   {
     id: "song1",
@@ -261,42 +151,6 @@ export function readLanding(): LandingContent {
   return DEFAULT_LANDING
 }
 
-export function readGallery(): GalleryItem[] {
-  const stored = readJSON(SITE_KEYS.gallery)
-  if (Array.isArray(stored)) {
-    return stored
-      .filter((x): x is GalleryItem => !!x && typeof x === "object" && "src" in x)
-      .map((x) => ({
-        id: String(x.id ?? ""),
-        src: String(x.src),
-        alt: String(x.alt ?? ""),
-        category: String(x.category ?? "Galeria"),
-        visible: x.visible !== false,
-      }))
-  }
-  return DEFAULT_GALLERY
-}
-
-export function readEvents(): EventItem[] {
-  const stored = readJSON(SITE_KEYS.events)
-  if (Array.isArray(stored)) {
-    return stored
-      .filter((x): x is EventItem => !!x && typeof x === "object" && "id" in x && "title" in x)
-      .map((x) => ({
-        id: String(x.id),
-        title: String(x.title ?? ""),
-        date: String(x.date ?? ""),
-        time: String(x.time ?? ""),
-        location: String(x.location ?? ""),
-        image: String(x.image ?? ""),
-        description: String(x.description ?? ""),
-        published: x.published !== false,
-        capacity: typeof x.capacity === "number" ? x.capacity : undefined,
-      }))
-  }
-  return DEFAULT_EVENTS
-}
-
 export function readSongs(): Song[] {
   const stored = readJSON(SITE_KEYS.songs)
   if (Array.isArray(stored)) {
@@ -316,62 +170,4 @@ export function readSongs(): Song[] {
       }))
   }
   return DEFAULT_SONGS
-}
-
-export function readRsvps(): RsvpMap {  const stored = readJSON(SITE_KEYS.rsvps)
-  if (stored && typeof stored === "object" && !Array.isArray(stored)) {
-    const out: RsvpMap = {}
-    for (const [eventId, list] of Object.entries(stored as Record<string, unknown>)) {
-      if (!Array.isArray(list)) continue
-      out[eventId] = list
-        .filter((x): x is RsvpAttendee => !!x && typeof x === "object" && "name" in x)
-        .map((x) => ({
-          id: String(x.id ?? ""),
-          name: String(x.name ?? ""),
-          at: String(x.at ?? ""),
-        }))
-    }
-    return out
-  }
-  return DEFAULT_RSVPS
-}
-
-export function writeRsvps(map: RsvpMap) {
-  if (!canStore()) return
-  try {
-    window.localStorage.setItem(SITE_KEYS.rsvps, JSON.stringify(map))
-  } catch {
-    /* quota cheia — ignora no demo */
-  }
-  notifySiteContent()
-}
-
-export function rsvpCounts(map: RsvpMap): Record<string, number> {
-  const out: Record<string, number> = {}
-  for (const [eventId, list] of Object.entries(map)) out[eventId] = list.length
-  return out
-}
-
-/** Nome com que este navegador confirmou presença em cada evento. */
-export function readMyRsvps(): Record<string, string> {
-  const stored = readJSON(SITE_KEYS.myRsvps)
-  if (stored && typeof stored === "object" && !Array.isArray(stored)) {
-    return stored as Record<string, string>
-  }
-  return {}
-}
-
-export function writeMyRsvps(map: Record<string, string>) {
-  if (!canStore()) return
-  try {
-    window.localStorage.setItem(SITE_KEYS.myRsvps, JSON.stringify(map))
-  } catch {
-    /* ignora */
-  }
-}
-
-/** Avisa consumidores da mesma aba que o conteúdo mudou. */
-export function notifySiteContent() {
-  if (typeof window === "undefined") return
-  window.dispatchEvent(new Event(SITE_CONTENT_EVENT))
 }
