@@ -55,3 +55,31 @@ model ClassEvent {
 
   @@index([professorId, startTime])
 }
+
+model GalleryFolder {
+  id      String         @id @default(cuid())
+  name    String
+  order   Int            @default(0)
+  visible Boolean        @default(true)
+  images  GalleryImage[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([order])
+}
+
+model GalleryImage {
+  id       String        @id @default(cuid())
+  folderId String
+  folder   GalleryFolder @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  url      String
+  publicId String?
+  alt      String        @default("")
+  order    Int           @default(0)
+  visible  Boolean       @default(true)
+
+  createdAt DateTime @default(now())
+
+  @@index([folderId, order])
+}

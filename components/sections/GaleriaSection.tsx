@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 
 import InteractiveImageBentoGallery from "@/components/ui/bento-gallery";
-import { useSiteGallery } from "@/lib/use-site-content";
+import { useGalleryFolders } from "@/lib/use-site-content";
 
 const CUBIC_BEZIER = [0.22, 1, 0.36, 1] as const;
 
@@ -20,21 +20,28 @@ const SPAN_CYCLE = [
 ] as const;
 
 export default function GaleriaSection() {
-  const gallery = useSiteGallery();
+  const { folders, error } = useGalleryFolders();
   const galleryItems = useMemo(
     () =>
-      gallery
-        .filter((g) => g.visible)
+      (folders ?? [])
+        .flatMap((folder) =>
+          folder.images.map((image) => ({ ...image, category: folder.name })),
+        )
         .map((g, i) => ({
           id: g.id,
           title: g.alt,
           desc: `${g.category} • Sete Quedas`,
-          url: g.src,
+          url: g.url,
           span: SPAN_CYCLE[i % SPAN_CYCLE.length],
           category: g.category,
         })),
-    [gallery],
+    [folders],
   );
+  const emptyMessage = error
+    ? "Não foi possível carregar a galeria. Tente novamente."
+    : folders && galleryItems.length === 0
+      ? "Nenhuma foto publicada ainda."
+      : null;
 
   const horizontalRef = useRef<HTMLDivElement>(null);
   const galleryRef = useRef<HTMLDivElement>(null);
@@ -59,7 +66,7 @@ export default function GaleriaSection() {
       resizeObserver.disconnect();
       window.removeEventListener("resize", calculateOverflow);
     };
-  }, []);
+  }, [galleryItems]);
 
   const { scrollYProgress } = useScroll({
     target: horizontalRef,
@@ -140,12 +147,23 @@ export default function GaleriaSection() {
             className="flex flex-col md:flex-row w-full md:w-max shrink-0 px-6 md:px-0 md:pl-12"
           >
             <div className="w-full md:w-[180vw] lg:w-[2200px]">
-              <InteractiveImageBentoGallery
-                imageItems={galleryItems}
-                title=""
-                description=""
-                className="!bg-transparent !px-0 !py-0 w-full"
-              />
+              {emptyMessage ? (
+                <p
+                  role={error ? "alert" : undefined}
+                  className="py-16 text-center text-stone-500 md:w-screen md:pr-12"
+                >
+                  {emptyMessage}
+                </p>
+              ) : (
+                galleryItems.length > 0 && (
+                  <InteractiveImageBentoGallery
+                    imageItems={galleryItems}
+                    title=""
+                    description=""
+                    className="!bg-transparent !px-0 !py-0 w-full"
+                  />
+                )
+              )}
             </div>
           </motion.div>
         </div>

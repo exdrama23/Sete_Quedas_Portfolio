@@ -2,62 +2,52 @@
 
 import { useEffect, useState } from "react"
 
-import {
-  DEFAULT_EVENTS,
-  DEFAULT_GALLERY,
-  DEFAULT_LANDING,
-  DEFAULT_RSVPS,
-  DEFAULT_SONGS,
-  SITE_CONTENT_EVENT,
-  readEvents,
-  readGallery,
-  readLanding,
-  readRsvps,
-  readSongs,
-  type EventItem,
-  type GalleryItem,
-  type LandingContent,
-  type RsvpMap,
-  type Song,
-} from "@/lib/site-content"
+import type { Song } from "@/lib/site-content"
+import type { GalleryFolderDTO } from "@/lib/gallery-types"
 
-function useSyncedContent<T>(read: () => T, fallback: T) {
-  const [value, setValue] = useState<T>(fallback)
+/** Músicas publicadas, vindas da API. */
+export function useSiteSongs(): Song[] {
+  const [songs, setSongs] = useState<Song[]>([])
 
   useEffect(() => {
-    const load = () => setValue(read())
-    load()
-    window.addEventListener("storage", load)
-    window.addEventListener(SITE_CONTENT_EVENT, load)
-    // ao voltar para a aba (ex.: editou no painel em outra aba)
-    window.addEventListener("focus", load)
+    let active = true
+    fetch("/api/musicas", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error()
+        const data = (await response.json()) as { songs: Song[] }
+        if (active) setSongs(data.songs)
+      })
+      .catch(() => {
+        if (active) setSongs([])
+      })
     return () => {
-      window.removeEventListener("storage", load)
-      window.removeEventListener(SITE_CONTENT_EVENT, load)
-      window.removeEventListener("focus", load)
+      active = false
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  return value
+  return songs
 }
 
-export function useSiteLanding(): LandingContent {
-  return useSyncedContent(readLanding, DEFAULT_LANDING)
-}
+/** Pastas visíveis da galeria, vindas da API. `folders` é null enquanto carrega. */
+export function useGalleryFolders() {
+  const [folders, setFolders] = useState<GalleryFolderDTO[] | null>(null)
+  const [error, setError] = useState(false)
 
-export function useSiteGallery(): GalleryItem[] {
-  return useSyncedContent(readGallery, DEFAULT_GALLERY)
-}
+  useEffect(() => {
+    let active = true
+    fetch("/api/galeria", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error()
+        const data = (await response.json()) as { folders: GalleryFolderDTO[] }
+        if (active) setFolders(data.folders)
+      })
+      .catch(() => {
+        if (active) setError(true)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
-export function useSiteEvents(): EventItem[] {
-  return useSyncedContent(readEvents, DEFAULT_EVENTS)
-}
-
-export function useSiteRsvps(): RsvpMap {
-  return useSyncedContent(readRsvps, DEFAULT_RSVPS)
-}
-
-export function useSiteSongs(): Song[] {
-  return useSyncedContent(readSongs, DEFAULT_SONGS)
+  return { folders, error }
 }
