@@ -3,61 +3,34 @@
 import React, { useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 
-// ==========================================
-// 1. MOCK DATA (A sua Linha do Tempo)
-// ==========================================
-const TIMELINE_DATA = [
-  {
-    id: "01",
-    year: "2018",
-    title: "A Gênese",
-    description: "O início da pesquisa em materiais adaptativos e lentes inteligentes.",
-    img: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1200&auto=format&fit=crop",
-  },
-  {
-    id: "02",
-    year: "2020",
-    title: "Design de Intersecção",
-    description: "Unindo a estética brutalista com a ergonomia humana.",
-    img: "https://images.unsplash.com/photo-1550684848-fac1c5b4e853?q=80&w=1200&auto=format&fit=crop",
-  },
-  {
-    id: "03",
-    year: "2023",
-    title: "Integração Sensorial",
-    description: "Lançamento do primeiro protótipo com feedback háptico e visual.",
-    img: "https://images.unsplash.com/photo-1518081461904-9d8f136351c2?q=80&w=1200&auto=format&fit=crop",
-  },
-  {
-    id: "04",
-    year: "2026",
-    title: "O Futuro da Visão",
-    description: "Redefinindo como percebemos a luz, a forma e o espaço ao nosso redor.",
-    img: "https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?q=80&w=1200&auto=format&fit=crop",
-  },
-];
+import type { LandingValues } from "@/lib/landing-sections";
 
+export default function HorizontalTimeline({ items }: { items: LandingValues[] }) {
+  if (items.length === 0) return null
+  return <Track items={items} />
+}
 
-export default function HorizontalTimeline() {
+function Track({ items }: { items: LandingValues[] }) {
   const targetRef = useRef<HTMLDivElement>(null);
 
   const { scrollYProgress } = useScroll({
     target: targetRef,
   });
 
-  const x = useTransform(scrollYProgress, [0, 1], ["0%", "-75%"]);
+  const x = useTransform(scrollYProgress, [0, 1], ["0%", `-${((items.length - 1) / items.length) * 100}%`]);
 
   return (
-    <section ref={targetRef} className="relative h-[400vh] bg-[#EBEBE8] text-stone-900 selection:bg-stone-900 selection:text-white">
+    <section ref={targetRef} className="relative bg-[#EBEBE8] text-stone-900 selection:bg-stone-900 selection:text-white" style={{ height: `${items.length * 100}vh` }}>
       
       <div className="sticky top-0 flex h-screen items-center overflow-hidden">
         
         <motion.div style={{ x }} className="flex">
           
-          {TIMELINE_DATA.map((item, index) => {
+          {items.map((item, index) => {
+            const number = String(index + 1).padStart(2, "0");
             return (
               <div 
-                key={item.id} 
+                key={number} 
                 className="flex h-screen w-screen shrink-0 items-center justify-center p-8 md:p-24 relative"
               >
                 
@@ -87,15 +60,17 @@ export default function HorizontalTimeline() {
                   <div className="md:col-span-7 flex justify-end">
                     <div className="relative w-full aspect-[4/3] md:aspect-[16/10] overflow-hidden rounded-sm bg-stone-300">
                       
-                      <img 
-                        src={item.img} 
-                        alt={item.title} 
-                        loading="lazy"
-                        decoding="async"
-                        className="w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-1000 hover:scale-105"
-                      />
+                      {item.image && (
+                        <img 
+                          src={item.image} 
+                          alt={item.title} 
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-1000 hover:scale-105"
+                        />
+                      )}
                       <div className="absolute top-6 right-6 text-white text-sm font-bold tracking-widest uppercase mix-blend-difference">
-                        No. {item.id}
+                        No. {number}
                       </div>
                     </div>
                   </div>

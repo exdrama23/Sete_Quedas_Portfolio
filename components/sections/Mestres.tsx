@@ -4,8 +4,8 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { mestres } from "@/data/mestres";
 import { optimizedImage } from "@/lib/image";
+import type { LandingValues } from "@/lib/landing-sections";
 
 const SPREAD = 0.53
 const CARD_SIZE = 1.7
@@ -27,8 +27,7 @@ const PRESET_META: Record<number, { scale: number; z: number; brightness: number
 
 function toImageUrl(image?: string) {
   if (!image) return FALLBACK_IMAGE;
-  const url = image.startsWith("http") ? image : `https://res.cloudinary.com/${image}`;
-  return optimizedImage(url, 900);
+  return optimizedImage(image, 900);
 }
 
 const getRelativePosition = (index: number, activeIndex: number, total: number) => {
@@ -41,10 +40,10 @@ const getRelativePosition = (index: number, activeIndex: number, total: number) 
   return diff;
 };
 
-export default function Mestres() {
+export default function Mestres({ content, items }: { content: LandingValues; items: LandingValues[] }) {
   const router = useRouter();
   const [activeIndex, setActiveIndex] = useState(0);
-  const total = mestres.length;
+  const total = items.length;
   const [vw, setVw] = useState(0)
   const isMobile = vw > 0 && vw < 768
   const dragStart = useRef<{ x: number; y: number } | null>(null)
@@ -199,6 +198,8 @@ export default function Mestres() {
     return { x: xValues[relPos] ?? 0, w: wValues[relPos] ?? 0, ...meta }
   }, [vw, isMobile])
 
+  if (total === 0) return null
+
   return (
     <section
       ref={sectionRef}
@@ -210,7 +211,8 @@ export default function Mestres() {
     >
       <div className="relative h-[420px] md:h-[650px] w-full" style={{ left: '50%' }}>
         <AnimatePresence initial={false}>
-          {mestres.map((mestre, index) => {
+          {items.map((mestre, index) => {
+            const name = mestre.name;
             const relPos = getRelativePosition(index, activeIndex, total);
             const preset = getPreset(relPos);
 
@@ -220,7 +222,7 @@ export default function Mestres() {
 
             return (
               <motion.div
-                key={mestre.id}
+                key={mestre.slug}
                 className={`absolute top-1/2 flex items-center justify-center overflow-hidden ${isActive ? 'cursor-none' : 'cursor-pointer'} shadow-2xl`}
                 onMouseMove={(e) => { if (isActive) handleMouseMove(e) }}
                 onMouseEnter={() => { if (isActive && finePointer) setCursorVisible(true) }}
@@ -250,7 +252,7 @@ export default function Mestres() {
               >
                 <motion.img
                   src={toImageUrl(mestre.image)}
-                  alt={mestre.name}
+                  alt={name}
                   loading="lazy"
                   decoding="async"
                   className="absolute inset-0 h-full w-full object-cover"
@@ -281,7 +283,7 @@ export default function Mestres() {
                         <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
                           <path d="M8 5v14l11-7z" />
                         </svg>
-                        <span className="font-semibold tracking-wide">Ver detalhes</span>
+                        <span className="font-semibold tracking-wide">{mestre.cursor || content.detailsLabel}</span>
                       </div>
                     </div>
 
@@ -295,7 +297,7 @@ export default function Mestres() {
                         className="text-[#FFD538] text-lg uppercase tracking-[2px]"
                         style={{ fontWeight: 700 }}
                       >
-                        {mestre.name}
+                        {name}
                       </h2>
                     </motion.div>
                   </>

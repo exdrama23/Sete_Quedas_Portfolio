@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion"
 
-import { useSiteLanding } from "@/lib/use-site-content";
+import type { LandingValues } from "@/lib/landing-sections";
 import { optimizedImage } from "@/lib/image";
 
 const CUBIC_BEZIER = [0.76, 0, 0.24, 1] as const;
@@ -35,8 +35,7 @@ const fadeUpVariants = {
   },
 };
 
-export default function HeroSection() {
-  const content = useSiteLanding()
+export default function HeroSection({ content }: { content: LandingValues }) {
   return (
     <header className="relative min-h-screen w-full overflow-hidden bg-stone-950">
 
@@ -47,7 +46,7 @@ export default function HeroSection() {
         transition={{ duration: 2, ease: "easeOut" }}
       >
         <img
-          src={optimizedImage(content.heroImage, 1600)}
+          src={optimizedImage(content.image, 1600)}
           alt="Capoeira Sete Quedas"
           fetchPriority="high"
           decoding="async"
@@ -69,14 +68,14 @@ export default function HeroSection() {
               variants={textRevealVariants}
               className="text-sm font-medium uppercase tracking-[0.3em] text-amber-600 origin-left"
             >
-              {content.heroKicker}
+              {content.kicker}
             </motion.p>
           </div>
 
           <h1 className="font-display text-7xl font-bold leading-[0.95] tracking-tighter text-amber-50 md:text-[8rem] flex flex-col">
             <div className="overflow-hidden pb-4 -mb-4">
               <motion.span variants={textRevealVariants} className="block origin-bottom-left">
-                {content.heroLine1}
+                {content.line1}
               </motion.span>
             </div>
             <div className="overflow-hidden pb-4 -mb-4">
@@ -84,12 +83,12 @@ export default function HeroSection() {
                 variants={textRevealVariants} 
                 className="block text-transparent origin-bottom-left [-webkit-text-stroke:2px_theme(colors.amber.50)]"
               >
-                {content.heroLine2}
+                {content.line2}
               </motion.span>
             </div>
             <div className="overflow-hidden pb-4 -mb-4">
               <motion.span variants={textRevealVariants} className="block origin-bottom-left">
-                {content.heroLine3}
+                {content.line3}
               </motion.span>
             </div>
           </h1>
@@ -98,7 +97,7 @@ export default function HeroSection() {
             variants={fadeUpVariants}
             className="mt-8 max-w-lg text-lg leading-relaxed text-stone-400"
           >
-            {content.heroText}
+            {content.text}
           </motion.p>
 
           <motion.div 
@@ -106,10 +105,10 @@ export default function HeroSection() {
             className="mt-10 flex flex-wrap gap-4 justify-start"
           >
             <a href="#raizes" className="rounded-full bg-amber-600 px-8 py-3 text-sm font-semibold uppercase tracking-wider text-white transition hover:bg-amber-500 hover:scale-105 active:scale-95">
-              {content.heroCtaPrimary}
+              {content.ctaPrimary}
             </a>
             <a href="#contato" className="rounded-full border border-amber-700/40 px-8 py-3 text-sm font-semibold uppercase tracking-wider text-amber-200 transition hover:border-amber-500 hover:text-amber-100 hover:bg-stone-900/50 hover:scale-105 active:scale-95">
-              {content.heroCtaSecondary}
+              {content.ctaSecondary}
             </a>
           </motion.div>
         </motion.div>

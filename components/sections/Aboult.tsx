@@ -3,19 +3,21 @@
 import React from "react";
 import { motion } from "framer-motion";
 
-import { useSiteLanding } from "@/lib/use-site-content";
+import type { LandingValues } from "@/lib/landing-sections";
 import { optimizedImage } from "@/lib/image";
 
 const CUBIC_BEZIER = [0.76, 0, 0.24, 1] as const;
 
-export default function AboutSection() {
-  const content = useSiteLanding();
+const bold = (text: string) =>
+  text.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
+
+export default function AboutSection({ content }: { content: LandingValues }) {
   return (
     <section className="bg-white px-6 py-24 md:py-32 lg:px-12 w-full antialiased selection:bg-stone-200">
       <div className="mx-auto max-w-[1400px]">
 
         <h1 className="font-serif text-[3.5rem] leading-[1.05] tracking-tight text-stone-950 md:text-[5.5rem] lg:text-[7.5rem] max-w-[1200px] mb-16 md:mb-32 flex flex-col relative z-20">
-          {content.aboutHeadline.split("\n").map((line, i) => (
+          {content.headline.split("\n").map((line, i) => (
             <motion.span
               key={i}
               initial={{ opacity: 0, y: 40, rotate: 2 }}
@@ -41,7 +43,7 @@ export default function AboutSection() {
               className="w-full aspect-[4/3] bg-stone-200 overflow-hidden rounded-sm shadow-lg relative group"
             >
               <img
-                src={optimizedImage(content.aboutImage, 900)}
+                src={optimizedImage(content.image1, 900)}
                 alt="Capoeira Sete Quedas"
                 loading="lazy"
                 decoding="async"
@@ -57,7 +59,7 @@ export default function AboutSection() {
               className="w-full aspect-[3/4] bg-stone-200 overflow-hidden rounded-sm relative top-12 shadow-2xl group"
             >
               <img
-                src={optimizedImage(content.aboutImage, 800)}
+                src={optimizedImage(content.image2, 800)}
                 alt="Mestre Coragem e o Grupo Sete Quedas"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-[1.5s] ease-out grayscale"
               />
@@ -72,10 +74,10 @@ export default function AboutSection() {
                 className="absolute bottom-8 left-8 right-8 z-20"
               >
                 <p className="font-serif text-2xl text-amber-50 leading-snug">
-                  &ldquo;A maior força não está no golpe, mas na raiz que o sustenta.&rdquo;
+                  &ldquo;{content.quote}&rdquo;
                 </p>
                 <span className="text-xs font-bold uppercase tracking-widest mt-4 block text-amber-500">
-                  — Mestre Coragem
+                  — {content.quoteAuthor}
                 </span>
               </motion.div>
             </motion.div>
@@ -91,7 +93,7 @@ export default function AboutSection() {
               viewport={{ once: true }}
               transition={{ duration: 1, ease: CUBIC_BEZIER }}
             >
-              {content.aboutText}
+              {bold(content.paragraph1)}
             </motion.p>
 
             <motion.div
@@ -102,7 +104,7 @@ export default function AboutSection() {
               className="w-full md:w-[110%] md:-ml-8 aspect-[16/9] bg-stone-200 my-4 overflow-hidden rounded-sm shadow-xl relative group"
             >
               <img
-                src={optimizedImage(content.aboutImage, 1200)}
+                src={optimizedImage(content.image3, 1200)}
                 alt="Rodas e Competições do Sete Quedas"
                 loading="lazy"
                 decoding="async"
@@ -116,7 +118,7 @@ export default function AboutSection() {
               viewport={{ once: true }}
               transition={{ duration: 1, ease: CUBIC_BEZIER }}
             >
-              Nas rodas e nos torneios, o Sete Quedas consolidou-se como a maior força esportiva do estado. Com disciplina implacável, a equipe fez história ao conquistar o cobiçado <strong>Heptacampeonato Sergipano de Capoeira</strong> (7 anos consecutivos). Essa hegemonia levou o nome de Nossa Senhora do Socorro a Campeonatos Brasileiros, rendendo medalhas em disputas acirradas em São Paulo, Rio de Janeiro e Brasília.
+              {bold(content.paragraph2)}
             </motion.p>
 
             <motion.p
@@ -125,7 +127,7 @@ export default function AboutSection() {
               viewport={{ once: true }}
               transition={{ duration: 1, ease: CUBIC_BEZIER }}
             >
-              Mas o legado do Mestre Coragem não se mede apenas em troféus. Através do projeto social <strong>&ldquo;Gingando para a Vida&rdquo;</strong>, que acolhe dezenas de jovens da comunidade, a capoeira exige dedicação escolar: a cada três meses os alunos devem apresentar seus boletins. Se as notas caem, o treino é suspenso. Para a família Sete Quedas, o maior salto mortal é aquele que vence a desigualdade pela educação.
+              {bold(content.paragraph3)}
             </motion.p>
 
             <motion.div
@@ -139,14 +141,14 @@ export default function AboutSection() {
                 href="#historia"
                 className="pb-1 border-b-2 border-amber-600 hover:text-amber-800 transition-colors"
               >
-                Nossa História
+                {content.link1Label}
               </a>
 
               <a
                 href="#eventos"
                 className="pb-1 border-b-2 border-stone-800 hover:text-stone-500 transition-colors"
               >
-                Eventos & Projetos
+                {content.link2Label}
               </a>
             </motion.div>
 

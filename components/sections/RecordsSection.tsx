@@ -15,10 +15,11 @@ import {
 } from "lucide-react";
 
 import { TRACKS } from "@/data/tracks";
+import type { LandingValues } from "@/lib/landing-sections";
 
 const CUBIC_BEZIER = [0.22, 1, 0.36, 1] as const;
 
-export default function RecordsSection() {
+export default function RecordsSection({ content }: { content: LandingValues }) {
   const sectionRef = useRef<HTMLElement>(null);
   const isSectionInView = useInView(sectionRef, { amount: 0.1 }); 
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -100,7 +101,7 @@ export default function RecordsSection() {
             transition={{ duration: 0.8, ease: CUBIC_BEZIER }}
             className="text-6xl md:text-[5.5rem] leading-[1] tracking-tighter font-medium"
           >
-            Explore Algumas Músicas
+            {content.title}
           </motion.h2>
 
           <div className="flex items-center gap-4">
@@ -113,7 +114,7 @@ export default function RecordsSection() {
               className="flex items-center gap-3 px-8 py-4 rounded-full bg-white text-black font-semibold tracking-wide hover:scale-105 active:scale-95 transition-all"
             >
               {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current" />}
-              {isPlaying ? "Pausar" : "Ouvir Tudo"}
+              {isPlaying ? content.pauseLabel : content.playLabel}
             </motion.button>
 
             <motion.div
@@ -126,7 +127,7 @@ export default function RecordsSection() {
                 href="/musicas"
                 className="flex items-center gap-3 px-8 py-4 rounded-full bg-white text-black font-semibold tracking-wide hover:scale-105 active:scale-95 transition-all"
               >
-                Explore
+                {content.exploreLabel}
               </Link>
             </motion.div>
           </div>

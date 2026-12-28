@@ -83,3 +83,13 @@ model GalleryImage {
 
   @@index([folderId, order])
 }
+
+model LandingSection {
+  key     String  @id
+  order   Int
+  visible Boolean @default(true)
+  content Json    @default("{}")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

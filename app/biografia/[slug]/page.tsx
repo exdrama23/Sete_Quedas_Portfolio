@@ -3,21 +3,24 @@ import Image from "next/image"
 import Link from "next/link"
 import { Globe } from "lucide-react"
 import { mestres } from "@/data/mestres"
+import { readPublicLanding } from "@/lib/landing"
+
+// Estática sob demanda: com o app/loading.tsx, uma página dinâmica responderia 200 antes do notFound().
+export const revalidate = 60
 
 export function generateStaticParams() {
-  return mestres.map((m) => ({ slug: m.slug }))
+  return []
 }
 
 export default async function BiografiaPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const mestre = mestres.find((m) => m.slug === slug)
-  if (!mestre) notFound()
+  const item = (await readPublicLanding()).find((s) => s.key === "mestres")!.items.find((m) => m.slug === slug)
+  if (!item) notFound()
 
-  const imgUrl = mestre.image
-    ? mestre.image.startsWith("http")
-      ? mestre.image
-      : `https://res.cloudinary.com/${mestre.image}`
-    : null
+  // Biografia, corda e redes só existem para os mestres de data/mestres.
+  const extra = mestres.find((m) => m.slug === slug)
+  const mestre = { campeonatos: [], ...extra, name: item.name }
+  const imgUrl = item.image
 
   return (
     <div className="min-h-dvh bg-stone-950 font-sans">
@@ -62,15 +65,19 @@ export default async function BiografiaPage({ params }: { params: Promise<{ slug
             {mestre.name}
           </h1>
 
-          <p className="mt-3 font-sans text-sm uppercase tracking-[3px] text-amber-400/80">
-            {mestre.corda}
-          </p>
-
-          <div className="mt-8 space-y-4 border-t border-stone-800 pt-8">
-            <p className="font-sans text-base leading-relaxed text-stone-300">
-              {mestre.bio}
+          {mestre.corda && (
+            <p className="mt-3 font-sans text-sm uppercase tracking-[3px] text-amber-400/80">
+              {mestre.corda}
             </p>
-          </div>
+          )}
+
+          {mestre.bio && (
+            <div className="mt-8 space-y-4 border-t border-stone-800 pt-8">
+              <p className="font-sans text-base leading-relaxed text-stone-300">
+                {mestre.bio}
+              </p>
+            </div>
+          )}
 
           {mestre.campeonatos.length > 0 && (
             <div className="mt-8 border-t border-stone-800 pt-8">
