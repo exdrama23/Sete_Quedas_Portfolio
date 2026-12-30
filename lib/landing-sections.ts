@@ -149,13 +149,15 @@ export const LANDING_SECTIONS: LandingSectionDef[] = [
       area("text", "Texto", "Não importa sua idade, gênero ou condicionamento físico. Na capoeira todos têm seu lugar.", 400),
       text("primaryLabel", "Botão principal", "Fale conosco", 40),
       text("email", "E-mail do botão principal", "contato@capoeira.com", 120),
-      text("secondaryLabel", "Botão secundário", "Encontre um grupo", 40),
+      ...["Instagram", "Facebook", "YouTube", "TikTok", "WhatsApp"].map((name) =>
+        text(name.toLowerCase(), `${name} (link https://, vazio não aparece)`, "", 200),
+      ),
     ],
   },
   {
     key: "rodape",
     label: "Rodapé",
-    fields: [text("text", "Texto (o ano é automático)", "Capoeira Angola. Feito com axe.", 160)],
+    fields: [text("text", "Texto (o ano é automático)", "Capoeira Angola. Feito com axé.", 160)],
   },
 ]
 
