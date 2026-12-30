@@ -5,6 +5,7 @@ import MotionProvider from "@/components/providers/MotionProvider"
 import Navigation from "@/components/ui/Navigation"
 import EventsSection from "@/components/sections/EventsSection"
 import { findPublicEvents } from "@/lib/events"
+import CapoeiraDrawerFooter from "@/components/ui/capoeira-drawer-footer"
 
 export const metadata: Metadata = {
   title: "Eventos — Capoeira Sete Quedas",
@@ -18,11 +19,11 @@ export default async function EventosPage() {
 
   return (
     <MotionProvider>
-      <Navigation />
-      <EventsSection events={events} />
-      <footer className="bg-stone-950 px-6 py-12 text-center text-sm text-stone-500">
-        <p>&copy; {new Date().getFullYear()} Capoeira Angola. Feito com axe.</p>
-      </footer>
+      <div className="flex min-h-dvh flex-col bg-stone-950">
+        <Navigation />
+        <EventsSection events={events} />
+        <CapoeiraDrawerFooter variant="discreto" />
+      </div>
     </MotionProvider>
   )
 }

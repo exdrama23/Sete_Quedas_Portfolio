@@ -9,6 +9,7 @@ import EventDetail from "@/components/sections/EventDetail"
 import { eventIdFromParam } from "@/lib/event-types"
 import { findPublicEvent } from "@/lib/events"
 import { optimizedImage } from "@/lib/image"
+import CapoeiraDrawerFooter from "@/components/ui/capoeira-drawer-footer"
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -39,9 +40,7 @@ export default async function EventoPage({ params }: Props) {
     <MotionProvider>
       <Navigation />
       <EventDetail event={event} />
-      <footer className="bg-stone-950 px-6 py-12 text-center text-sm text-stone-500">
-        <p>&copy; {new Date().getFullYear()} Capoeira Angola. Feito com axe.</p>
-      </footer>
+      <CapoeiraDrawerFooter />
     </MotionProvider>
   )
 }

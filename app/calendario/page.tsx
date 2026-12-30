@@ -5,6 +5,7 @@ import { getEventScope, getVerifiedServerSession } from "@/lib/auth/session"
 import type { CalendarEventDTO } from "@/lib/event-types"
 import { prisma } from "@/lib/prisma"
 import { toEventResponse } from "@/lib/serializers"
+import CapoeiraDrawerFooter from "@/components/ui/capoeira-drawer-footer"
 
 export const metadata = {
   title: "Agenda de Aulas | Capoeira Sete Quedas",
@@ -35,9 +36,7 @@ export default async function CalendarioPage() {
         initialEvents={initialEvents}
         canManage={false}
       />
-      <footer className="bg-stone-950 px-6 py-12 text-center text-sm text-stone-500">
-        <p>&copy; {new Date().getFullYear()} Capoeira Angola. Feito com axe.</p>
-      </footer>
+      <CapoeiraDrawerFooter />
     </MotionProvider>
   )
 }
