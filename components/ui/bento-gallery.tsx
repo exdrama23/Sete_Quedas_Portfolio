@@ -8,9 +8,9 @@ import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { optimizedImage } from "@/lib/image";
 
-const MOBILE_GRID = "w-full grid-flow-row-dense grid-cols-2 auto-rows-[160px]";
+const MOBILE_GRID = "w-full grid-flow-row-dense grid-cols-2 auto-rows-[50vw] md:auto-rows-auto";
 
-const DESKTOP_GRID = "md:w-max md:grid-flow-col-dense md:grid-cols-none md:grid-rows-[200px_200px_200px] md:auto-cols-[22vw] lg:auto-cols-[15vw]";
+const DESKTOP_GRID = "md:w-max md:grid-flow-col-dense md:grid-cols-none md:grid-rows-[repeat(3,calc((100svh-13rem)/3))] md:auto-cols-[28vw] lg:auto-cols-[20vw]";
 
 
 export type ImageItem = {
@@ -28,13 +28,22 @@ export interface InteractiveImageBentoGalleryProps {
   title?: string;
   description?: string;
   className?: string;
+  /** "bento" (padrão): mosaico; "grid": grade uniforme; "row": rolagem lateral. */
+  layout?: "bento" | "grid" | "row";
 }
 
+const LAYOUT_CLASSES = {
+  bento: cn("grid h-full gap-2 md:gap-4", MOBILE_GRID, DESKTOP_GRID),
+  grid: "grid w-full grid-cols-2 gap-2 md:grid-cols-4 md:gap-4",
+  row: "grid w-full grid-flow-col grid-rows-3 auto-cols-[44%] h-[calc(100svh-25rem)] min-h-[360px] snap-x snap-mandatory gap-2 overflow-x-auto pb-2 md:grid-rows-2 md:auto-cols-[30%] md:h-[calc(100svh-13rem)] md:gap-4",
+};
+
+// A cascata inteira dura no máximo ~1,5 s, mesmo com centenas de fotos.
 const containerVariants = {
   hidden: {},
-  visible: {
-    transition: { staggerChildren: 0.1, delayChildren: 0.08 },
-  },
+  visible: (count: number) => ({
+    transition: { staggerChildren: Math.min(0.1, 1.5 / count), delayChildren: 0.08 },
+  }),
 };
 
 const itemVariants = {
@@ -196,11 +205,12 @@ export default function InteractiveImageBentoGallery({
   title = "",
   description = "",
   className,
+  layout = "bento",
 }: InteractiveImageBentoGalleryProps) {
   const [selected, setSelected] = useState<ImageItem | null>(null);
 
   return (
-    <div className={cn("relative w-full md:w-max h-full", className)}>
+    <div className={cn("relative w-full h-full", layout === "bento" && "md:w-max", className)}>
       {(title || description) && (
         <div className="mx-auto mb-10 max-w-4xl text-center">
           {title && <h3 className="font-display text-3xl font-bold tracking-tight text-stone-100 md:text-4xl">{title}</h3>}
@@ -210,10 +220,11 @@ export default function InteractiveImageBentoGallery({
 
       <motion.div
         variants={containerVariants}
+        custom={imageItems.length}
         initial="hidden"
         whileInView="visible"
-        viewport={{ once: true, amount: 0.1 }}
-        className={cn("grid h-full gap-3 md:gap-4", MOBILE_GRID, DESKTOP_GRID)}
+        viewport={{ once: true, amount: "some" }}
+        className={LAYOUT_CLASSES[layout]}
       >
         {imageItems.map((item) => (
           <motion.div
@@ -222,7 +233,9 @@ export default function InteractiveImageBentoGallery({
             onClick={() => setSelected(item)}
             className={cn(
               "group relative cursor-pointer overflow-hidden rounded-xl border border-white/10 bg-[#121214] shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:border-white/15 hover:shadow-xl hover:shadow-black/40",
-              item.span
+              layout === "bento" && item.span,
+              layout === "grid" && "aspect-[3/4] md:aspect-[4/3]",
+              layout === "row" && "min-h-0 snap-start"
             )}
           >
             <img

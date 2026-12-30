@@ -4,9 +4,11 @@ import type { GalleryFolderDTO, GalleryImageDTO } from "@/lib/gallery-types";
 
 const ORDER = [{ order: "asc" as const }, { createdAt: "asc" as const }];
 
-export function toImageResponse(image: GalleryImageDTO): GalleryImageDTO {
+export function toImageResponse(
+  image: Omit<GalleryImageDTO, "createdAt"> & { createdAt: Date },
+): GalleryImageDTO {
   const { id, folderId, url, alt, visible } = image;
-  return { id, folderId, url, alt, visible };
+  return { id, folderId, url, alt, visible, createdAt: image.createdAt.toISOString() };
 }
 
 export async function listFolders(

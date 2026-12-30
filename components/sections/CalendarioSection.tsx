@@ -95,7 +95,7 @@ export default function CalendarioSection({ initialEvents, canManage }: Calendar
   }, [])
 
   return (
-    <section className="relative min-h-screen w-full bg-[#09090B] text-stone-200 font-sans overflow-hidden selection:bg-amber-500 selection:text-zinc-900 pt-28 pb-24 px-6 md:px-12">
+    <section className="relative min-h-screen w-full bg-[#09090B] text-stone-200 font-sans overflow-hidden selection:bg-amber-500 selection:text-zinc-900 pt-28 pb-24 px-3 sm:px-6 md:px-12">
       
       {/* brilhos baratos: gradientes no lugar de blur de 120px */}
       <div
@@ -162,7 +162,7 @@ export default function CalendarioSection({ initialEvents, canManage }: Calendar
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.8, ease: CUBIC_BEZIER, delay: 0.25 }}
-          className="rounded-2xl border border-white/10 bg-[#121214] shadow-2xl shadow-black/50 p-4 md:p-6 lg:p-8"
+          className="rounded-2xl border border-white/10 bg-[#121214] shadow-2xl shadow-black/50 p-3 sm:p-4 md:p-6 lg:p-8"
         >
           <EventManager
             events={events}

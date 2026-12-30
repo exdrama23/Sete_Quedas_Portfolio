@@ -153,6 +153,19 @@ function getWeekDays(date: Date): Date[] {
   })
 }
 
+/** "27 dez", "qua, 30 dez 2026": sem os pontos e "de" do pt-BR, para caber no celular. */
+function formatShort(date: Date, options: Intl.DateTimeFormatOptions): string {
+  return date.toLocaleDateString("pt-BR", options).replace(/\./g, "").replace(/ de /g, " ")
+}
+
+const MOBILE_QUERY = "(max-width: 639px)"
+
+function subscribeMobile(onChange: () => void) {
+  const media = window.matchMedia(MOBILE_QUERY)
+  media.addEventListener("change", onChange)
+  return () => media.removeEventListener("change", onChange)
+}
+
 // ---------------------------------------------------------------------------
 // Event Form Dialog
 // ---------------------------------------------------------------------------
@@ -425,7 +438,14 @@ function EventChip({ event, onClick, compact }: { event: Event; onClick?: (e: Re
 // ---------------------------------------------------------------------------
 
 export function EventManager({ events, onSave, onDelete, canManage = false, initialDate, categories = ["Iniciante", "Intermediario", "Avancado", "Livre", "Todos"], className }: EventManagerProps) {
-  const [view, setView] = React.useState<CalendarView>("week")
+  const isMobile = React.useSyncExternalStore(
+    subscribeMobile,
+    () => window.matchMedia(MOBILE_QUERY).matches,
+    () => false,
+  )
+  // Sem escolha do usuário: Dia no celular (a semana fica estreita), Semana no restante.
+  const [chosenView, setView] = React.useState<CalendarView | null>(null)
+  const view: CalendarView = chosenView ?? (isMobile ? "day" : "week")
   const [cursor, setCursor] = React.useState<Date>(() => initialDate ?? new Date("2026-07-01T12:00:00"))
   const [search, setSearch] = React.useState("")
   const [categoryFilter, setCategoryFilter] = React.useState<string>("Todos")
@@ -502,7 +522,11 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
   // Navigation helpers
   const navigate = (dir: number) => {
     const d = new Date(cursor)
-    if (view === "month") d.setMonth(d.getMonth() + dir)
+    if (view === "month") {
+      // Limita o dia ao fim do mês de destino: 30 jan + 1 mês não pode pular fevereiro.
+      const lastDay = new Date(d.getFullYear(), d.getMonth() + dir + 1, 0).getDate()
+      d.setMonth(d.getMonth() + dir, Math.min(d.getDate(), lastDay))
+    }
     else if (view === "week") d.setDate(d.getDate() + dir * 7)
     else if (view === "day") d.setDate(d.getDate() + dir)
     else d.setDate(d.getDate() + dir * 7) // agenda uses week step
@@ -532,7 +556,7 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
     <div className={cn("grid grid-cols-7 gap-px bg-white/10 rounded-xl overflow-hidden border border-white/10", expanded && "min-h-full grid-rows-[auto_repeat(6,1fr)]")}>
       {/* Header */}
       {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((d) => (
-        <div key={d} className="bg-[#1a1a1d] px-2 py-2 text-center text-xs font-medium text-stone-500 uppercase tracking-wider">
+        <div key={d} className="bg-[#1a1a1d] py-2 sm:px-2 text-center text-[11px] sm:text-xs font-medium text-stone-500 uppercase sm:tracking-wider">
           {d}
         </div>
       ))}
@@ -546,14 +570,18 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
         return (
           <div
             key={idx}
-            onClick={() => setCursor(date)}
+            onClick={() => {
+              setCursor(date)
+              // No celular a célula só mostra pontos; o toque abre o dia.
+              if (isMobile) setView("day")
+            }}
             className={cn(
-              "min-h-[96px] bg-[#121214] p-1.5 flex flex-col gap-1 cursor-pointer hover:bg-[#1e1e21] transition-colors",
+              "min-h-[56px] sm:min-h-[96px] min-w-0 bg-[#121214] p-1 sm:p-1.5 flex flex-col gap-1 cursor-pointer hover:bg-[#1e1e21] transition-colors",
               !isCurrentMonth && "bg-[#0e0e10] text-stone-600",
               isSelected && "ring-1 ring-amber-500/50 ring-inset"
             )}
           >
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-center sm:justify-between">
               <span
                 className={cn(
                   "text-xs font-medium w-6 h-6 rounded-full flex items-center justify-center",
@@ -564,10 +592,17 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
                 {date.getDate()}
               </span>
               {dayEvents.length > 0 && (
-                <span className="text-[10px] text-stone-500">{dayEvents.length} aula{dayEvents.length > 1 ? "s" : ""}</span>
+                <span className="hidden sm:inline text-[10px] text-stone-500">{dayEvents.length} aula{dayEvents.length > 1 ? "s" : ""}</span>
               )}
             </div>
-            <div className="flex flex-col gap-1 overflow-hidden">
+            {dayEvents.length > 0 && (
+              <div className="flex justify-center gap-0.5 sm:hidden" aria-label={`${dayEvents.length} aulas`}>
+                {dayEvents.slice(0, 3).map((ev) => (
+                  <span key={ev.id} className={cn("h-1.5 w-1.5 rounded-full", (defaultColors[ev.color] ?? defaultColors.green).dot)} />
+                ))}
+              </div>
+            )}
+            <div className="hidden sm:flex flex-col gap-1 overflow-hidden">
               {dayEvents.slice(0, 3).map((ev) => (
                 <EventChip
                   key={ev.id}
@@ -592,8 +627,8 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
   const renderWeek = () => (
     <div className={cn("border border-white/10 rounded-xl overflow-hidden bg-[#121214]", expanded && "h-full flex flex-col")}>
       {/* Week header */}
-      <div className="grid grid-cols-8 border-b border-white/10 bg-[#1a1a1d]">
-        <div className="p-3 border-r border-white/10 text-xs text-stone-500 flex items-center justify-center">
+      <div className="grid grid-cols-[2.25rem_repeat(7,minmax(0,1fr))] sm:grid-cols-8 border-b border-white/10 bg-[#1a1a1d]">
+        <div className="p-1 sm:p-3 border-r border-white/10 text-xs text-stone-500 flex items-center justify-center">
           <Clock className="h-4 w-4" />
         </div>
         {weekDays.map((d) => {
@@ -607,12 +642,12 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
                 setView("day")
               }}
               className={cn(
-                "p-2 text-center cursor-pointer hover:bg-white/[0.04] transition-colors border-r border-white/5 last:border-0",
+                "py-2 sm:px-2 text-center cursor-pointer hover:bg-white/[0.04] transition-colors border-r border-white/5 last:border-0",
                 isCursor && "bg-amber-500/10"
               )}
             >
-              <div className={cn("text-xs uppercase tracking-wider", isToday ? "text-amber-300" : "text-stone-500")}>
-                {d.toLocaleDateString("pt-BR", { weekday: "short" })}
+              <div className={cn("text-[10px] sm:text-xs uppercase sm:tracking-wider", isToday ? "text-amber-300" : "text-stone-500")}>
+                {formatShort(d, { weekday: "short" })}
               </div>
               <div className={cn("text-sm font-medium mt-0.5 w-7 h-7 rounded-full flex items-center justify-center mx-auto", isToday ? "bg-amber-500 text-zinc-900" : isCursor ? "bg-white/10 text-stone-100" : "text-stone-200")}>
                 {d.getDate()}
@@ -623,11 +658,11 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
       </div>
 
       {/* Time grid */}
-      <div className={cn("grid grid-cols-8 overflow-auto", expanded ? "flex-1 min-h-0" : "max-h-[520px]")}>
+      <div className={cn("grid grid-cols-[2.25rem_repeat(7,minmax(0,1fr))] sm:grid-cols-8 overflow-auto", expanded ? "flex-1 min-h-0" : "max-h-[520px]")}>
         {/* Hours column */}
         <div className="border-r border-white/10 bg-[#121214]">
           {HOURS.map((h) => (
-            <div key={h} className="h-[56px] border-b border-white/5 text-[11px] text-stone-500 flex items-start justify-center pt-1 pr-2">
+            <div key={h} className="h-[56px] border-b border-white/5 text-[10px] sm:text-[11px] text-stone-500 flex items-start justify-center pt-1 sm:pr-2">
               {String(h).padStart(2, "0")}:00
             </div>
           ))}
@@ -657,12 +692,12 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
                     onClick={() => openDetail(ev)}
                     style={{ top: `${top}px`, height: `${height}px` }}
                     className={cn(
-                      "absolute left-1 right-1 rounded-md border px-2 py-1 text-left overflow-hidden shadow-sm hover:brightness-110 transition-all flex flex-col justify-center",
+                      "absolute left-px right-px sm:left-1 sm:right-1 rounded-md border px-0.5 sm:px-2 py-1 text-left overflow-hidden shadow-sm hover:brightness-110 transition-all flex flex-col justify-center",
                       colorMeta.light
                     )}
                   >
-                    <span className="text-xs font-semibold leading-none truncate">{ev.title}</span>
-                    <span className="text-[10px] opacity-80 truncate">
+                    <span className="text-[10px] sm:text-xs font-semibold leading-none truncate">{ev.title}</span>
+                    <span className="hidden sm:block text-[10px] opacity-80 truncate">
                       {formatTime(ev.startTime)} • {ev.category}
                     </span>
                   </button>
@@ -681,17 +716,17 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
     return (
       <div className="border border-white/10 rounded-xl overflow-hidden bg-[#121214]">
         <div className="p-3 border-b border-white/10 bg-[#1a1a1d] flex items-center justify-between">
-          <h3 className="text-sm font-medium text-stone-200 capitalize">
+          <h3 className="text-sm font-medium text-stone-200 first-letter:uppercase">
             {cursor.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" })}
           </h3>
-          <Badge variant="secondary" className="bg-white/10 text-stone-300 border-white/10">
+          <Badge variant="secondary" className="shrink-0 bg-white/10 text-stone-300 border-white/10">
             {dayEvents.length} aulas
           </Badge>
         </div>
         <div className="relative">
           {HOURS.map((h) => (
             <div key={h} className="flex border-b border-white/5 h-[56px]">
-              <div className="w-20 shrink-0 border-r border-white/10 bg-[#121214] text-[11px] text-stone-500 flex items-start justify-center pt-1">
+              <div className="w-14 sm:w-20 shrink-0 border-r border-white/10 bg-[#121214] text-[11px] text-stone-500 flex items-start justify-center pt-1">
                 {String(h).padStart(2, "0")}:00
               </div>
               <div className="flex-1 relative" />
@@ -710,7 +745,7 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
                 onClick={() => openDetail(ev)}
                 style={{ top: `${top}px`, height: `${height}px` }}
                 className={cn(
-                  "absolute left-[88px] right-3 rounded-lg border px-3 py-2 text-left shadow-sm hover:scale-[1.01] hover:brightness-110 transition-all flex flex-col justify-center",
+                  "absolute left-[64px] sm:left-[88px] right-2 sm:right-3 rounded-lg border px-3 py-2 text-left shadow-sm hover:scale-[1.01] hover:brightness-110 transition-all flex flex-col justify-center",
                   colorMeta.light
                 )}
               >
@@ -729,7 +764,7 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
             )
           })}
           {dayEvents.length === 0 && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#121214]/80 backdrop-blur-[1px]">
+            <div className="absolute inset-0 flex flex-col items-center justify-start pt-24 sm:justify-center sm:pt-0 gap-3 bg-[#121214]/80 backdrop-blur-[1px]">
               <CalendarIcon className="h-8 w-8 text-stone-600" />
               <p className="text-sm text-stone-500">Nenhuma aula neste dia</p>
               {canManage && (
@@ -768,7 +803,7 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
       <div className="space-y-6">
         {Array.from(groups.entries()).map(([dateLabel, evs]) => (
           <div key={dateLabel}>
-            <h4 className="text-xs uppercase tracking-wider text-stone-500 mb-3 sticky top-0 bg-[#09090B] py-1 capitalize">{dateLabel}</h4>
+            <h4 className="text-xs uppercase tracking-wider text-stone-500 mb-3 sticky top-0 bg-[#09090B] py-1">{dateLabel}</h4>
             <div className="grid gap-3">
               {evs.map((ev) => {
                 const colorMeta = defaultColors[ev.color] ?? defaultColors.green
@@ -910,7 +945,7 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
 
           <div className="flex items-center gap-2">
             {/* View switcher */}
-            <div className="flex bg-white/[0.04] border border-white/10 rounded-lg p-1 gap-1">
+            <div className="flex flex-1 sm:flex-none bg-white/[0.04] border border-white/10 rounded-lg p-1 gap-1">
               {[
                 { id: "month", label: "Mês" },
                 { id: "week", label: "Semana" },
@@ -921,7 +956,7 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
                   key={v.id}
                   onClick={() => setView(v.id as CalendarView)}
                   className={cn(
-                    "px-3 py-1.5 text-xs font-medium rounded-md transition-all",
+                    "flex-1 sm:flex-none px-3 py-2 sm:py-1.5 text-xs font-medium rounded-md transition-all",
                     view === v.id ? "bg-white text-zinc-900 shadow" : "text-stone-400 hover:text-stone-200 hover:bg-white/10"
                   )}
                 >
@@ -944,30 +979,30 @@ export function EventManager({ events, onSave, onDelete, canManage = false, init
         </div>
 
         {/* Navigation row */}
-        <div className="flex items-center justify-between bg-[#121214] border border-white/10 rounded-xl px-3 py-2">
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-y-1 bg-[#121214] border border-white/10 rounded-xl px-2 sm:px-3 py-2">
           <div className="flex items-center gap-1">
-            <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="h-8 w-8 text-stone-400 hover:text-stone-100 hover:bg-white/10">
+            <Button variant="ghost" size="icon" onClick={() => navigate(-1)} aria-label="Anterior" className="h-10 w-10 sm:h-8 sm:w-8 text-stone-400 hover:text-stone-100 hover:bg-white/10">
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => setCursor(new Date())} className="text-stone-300 hover:text-stone-100 hover:bg-white/10 h-8">
+            <Button variant="ghost" size="sm" onClick={() => setCursor(new Date())} className="text-stone-300 hover:text-stone-100 hover:bg-white/10 h-10 sm:h-8">
               Hoje
             </Button>
-            <Button variant="ghost" size="icon" onClick={() => navigate(1)} className="h-8 w-8 text-stone-400 hover:text-stone-100 hover:bg-white/10">
+            <Button variant="ghost" size="icon" onClick={() => navigate(1)} aria-label="Próximo" className="h-10 w-10 sm:h-8 sm:w-8 text-stone-400 hover:text-stone-100 hover:bg-white/10">
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
 
-          <h2 className="text-sm font-medium text-stone-200 capitalize text-center">
+          <h2 className="order-first w-full sm:order-none sm:w-auto text-sm font-medium text-stone-200 text-center first-letter:uppercase">
             {view === "month" && cursor.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
             {view === "week" &&
-              `${weekDays[0].toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })} – ${weekDays[6].toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" })}`}
-            {view === "day" && cursor.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" })}
+              `${formatShort(weekDays[0], { day: "numeric", month: "short" })} – ${formatShort(weekDays[6], { day: "numeric", month: "short", year: "numeric" })}`}
+            {view === "day" && formatShort(cursor, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
             {view === "agenda" && `Agenda • ${filtered.length} aulas`}
           </h2>
 
           <div className="flex items-center gap-2 text-xs text-stone-500">
             <span className="hidden lg:inline">{filtered.length} de {events.length} aulas</span>
-            <Button variant="ghost" size="sm" onClick={() => setExpanded((v) => !v)} aria-pressed={expanded} className="h-8 gap-2 text-stone-300 hover:text-stone-100 hover:bg-white/10">
+            <Button variant="ghost" size="sm" onClick={() => setExpanded((v) => !v)} aria-pressed={expanded} className="h-10 sm:h-8 gap-2 text-stone-300 hover:text-stone-100 hover:bg-white/10">
               {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
               {expanded ? "Reduzir" : "Ampliar"}
             </Button>

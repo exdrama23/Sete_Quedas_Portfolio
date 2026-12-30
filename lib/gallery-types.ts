@@ -4,6 +4,7 @@ export interface GalleryImageDTO {
   url: string
   alt: string
   visible: boolean
+  createdAt: string
 }
 
 export interface GalleryFolderDTO {
