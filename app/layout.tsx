@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import type { Metadata } from "next"
 import { Inter, Playfair_Display } from "next/font/google"
 import { AuthProvider } from "@/components/providers/AuthProvider"
+import SeteQuedasPreloader from "@/components/ui/sete-quedas-preloader"
 import "./globals.css"
 
 const inter = Inter({
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body className="font-sans antialiased">
+        <SeteQuedasPreloader />
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

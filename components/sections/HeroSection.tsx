@@ -1,6 +1,8 @@
 "use client";
 
+import { useSyncExternalStore } from "react"
 import { motion } from "framer-motion"
+import { getIntroDone, subscribeIntroDone } from "@/components/ui/capoeira-intro"
 
 import type { LandingValues } from "@/lib/landing-sections";
 import { optimizedImage } from "@/lib/image";
@@ -36,13 +38,16 @@ const fadeUpVariants = {
 };
 
 export default function HeroSection({ content }: { content: LandingValues }) {
+  // As animações começam só quando a abertura termina e o hero aparece.
+  const introDone = useSyncExternalStore(subscribeIntroDone, getIntroDone, () => false)
+
   return (
     <header className="relative min-h-screen w-full overflow-hidden bg-stone-950">
 
       <motion.div 
         className="absolute inset-y-0 right-0 w-[95%] overflow-hidden"
         initial={{ scale: 1.1, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
+        animate={introDone ? { scale: 1, opacity: 1 } : { scale: 1.1, opacity: 0 }}
         transition={{ duration: 2, ease: "easeOut" }}
       >
         <img
@@ -61,7 +66,7 @@ export default function HeroSection({ content }: { content: LandingValues }) {
           className="w-full max-w-1xl text-left"
           variants={containerVariants}
           initial="hidden"
-          animate="visible"
+          animate={introDone ? "visible" : "hidden"}
         >
           <div className="overflow-hidden pb-2 mb-4">
             <motion.p 
