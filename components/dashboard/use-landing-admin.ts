@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 
+import type { Say } from "@/components/dashboard/overlays"
 import { apiFetch, readApiError } from "@/lib/api-client"
 import { GALLERY_MAX_FILE_BYTES, GALLERY_UPLOAD_TYPES } from "@/lib/gallery-types"
 import {
@@ -57,7 +58,7 @@ async function fetchSections() {
 }
 
 /** Estado e operações da aba Landing page do painel. */
-export function useLandingAdmin(say: (msg: string) => void) {
+export function useLandingAdmin(say: Say, enabled: boolean) {
   const [sections, setSections] = useState<LandingSectionDTO[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -67,7 +68,7 @@ export function useLandingAdmin(say: (msg: string) => void) {
     () =>
       fetchSections()
         .then(setSections)
-        .catch((e: Error) => say(e.message))
+        .catch((e: Error) => say(e.message, { error: true }))
         .finally(() => setLoading(false)),
     // say só dispara o toast; não precisa recriar a função
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -75,11 +76,12 @@ export function useLandingAdmin(say: (msg: string) => void) {
   )
 
   useEffect(() => {
+    if (!enabled) return
     void reload()
     // localStorage só existe no client
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setCanImport(readLegacyChanges().length > 0)
-  }, [reload])
+  }, [reload, enabled])
 
   const patch = async (key: string, body: LandingPatch) => {
     try {
@@ -99,13 +101,14 @@ export function useLandingAdmin(say: (msg: string) => void) {
     const error = await patch(key, body)
     if (!error) await reload()
     setBusy(false)
-    say(error ?? "Seção salva")
+    if (error) say(error, { error: true })
+    else say("Seção salva e publicada", { href: "/" })
     return !error
   }
 
   const upload = async (file: File): Promise<LandingImage | null> => {
     if (!GALLERY_UPLOAD_TYPES.includes(file.type) || file.size > GALLERY_MAX_FILE_BYTES) {
-      say("Use JPEG, PNG ou WebP de até 10 MB.")
+      say("Use JPEG, PNG ou WebP de até 10 MB.", { error: true })
       return null
     }
     const body = new FormData()
@@ -114,12 +117,12 @@ export function useLandingAdmin(say: (msg: string) => void) {
     try {
       const response = await apiFetch("/api/landing/upload", { method: "POST", body })
       if (!response.ok) {
-        say(await readApiError(response))
+        say(await readApiError(response), { error: true })
         return null
       }
       return (await response.json()) as LandingImage
     } catch {
-      say("Falha de conexão. Tente novamente.")
+      say("Falha de conexão. Tente novamente.", { error: true })
       return null
     } finally {
       setBusy(false)
@@ -135,7 +138,7 @@ export function useLandingAdmin(say: (msg: string) => void) {
     }
     await reload()
     setBusy(false)
-    say(error ?? "Edições importadas")
+    say(error ?? "Edições importadas", error ? { error: true } : { href: "/" })
   }
 
   return { sections, loading, busy, canImport, save, upload, importLocal }

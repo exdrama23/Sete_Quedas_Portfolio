@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 
+import type { Say } from "@/components/dashboard/overlays"
 import { apiFetch, readApiError } from "@/lib/api-client"
 import { readSongs, SITE_KEYS, type Song } from "@/lib/site-content"
 import { checkDrafts, MAX_IMPORT_SONGS, type NewSong } from "@/lib/song-import"
@@ -46,7 +47,7 @@ const message = (error: unknown) =>
   error instanceof Error && !(error instanceof TypeError) ? error.message : "Falha de conexão. Tente novamente."
 
 /** Estado e operações da aba Músicas do painel. */
-export function useSongsAdmin(say: (msg: string) => void) {
+export function useSongsAdmin(say: Say, enabled: boolean) {
   const [songs, setSongs] = useState<Song[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -59,7 +60,7 @@ export function useSongsAdmin(say: (msg: string) => void) {
           setSongs(list)
           setImportable(localSongs(list))
         })
-        .catch((e) => say(message(e)))
+        .catch((e) => say(message(e), { error: true }))
         .finally(() => setLoading(false)),
     // say só dispara o toast; não precisa recriar a função
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -67,8 +68,8 @@ export function useSongsAdmin(say: (msg: string) => void) {
   )
 
   useEffect(() => {
-    void reload()
-  }, [reload])
+    if (enabled) void reload()
+  }, [reload, enabled])
 
   const run = async (task: () => Promise<string>) => {
     setBusy(true)
@@ -79,7 +80,7 @@ export function useSongsAdmin(say: (msg: string) => void) {
       return true
     } catch (error) {
       await reload()
-      say(message(error))
+      say(message(error), { error: true })
       return false
     } finally {
       setBusy(false)

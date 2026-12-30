@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 
+import type { Say } from "@/components/dashboard/overlays"
 import { apiFetch, readApiError } from "@/lib/api-client"
 import type { CalendarEventDTO, EventImage, EventRsvpDTO } from "@/lib/event-types"
 import { GALLERY_MAX_FILE_BYTES, GALLERY_UPLOAD_TYPES } from "@/lib/gallery-types"
@@ -50,23 +51,38 @@ const toPayload = (event: CalendarEventDTO): EventValues & { color: string; cate
 })
 
 /** Calendário e eventos do painel, sempre lidos do banco. */
-export function useEventsAdmin(say: (msg: string) => void) {
+export function useEventsAdmin(say: Say, enabled: boolean) {
   const [events, setEvents] = useState<CalendarEventDTO[]>([])
+  const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const reload = useCallback(
     () =>
       call("/api/eventos")
-        .then((data: { events: CalendarEventDTO[] }) => setEvents(data.events))
-        .catch((e: Error) => say(e.message)),
+        .then((data: { events: CalendarEventDTO[] }) => {
+          setEvents(data.events)
+          setError(null)
+        })
+        .catch((e: Error) => {
+          setError(e.message)
+          say(e.message, { error: true })
+        })
+        .finally(() => setLoading(false)),
     // say só dispara o toast; não precisa recriar a função
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   )
 
   useEffect(() => {
-    void reload()
-  }, [reload])
+    if (enabled) void reload()
+  }, [reload, enabled])
+
+  const retry = () => {
+    setLoading(true)
+    setError(null)
+    return reload()
+  }
 
   const run = async (task: () => Promise<unknown>, done: string) => {
     setBusy(true)
@@ -76,7 +92,7 @@ export function useEventsAdmin(say: (msg: string) => void) {
       say(done)
       return true
     } catch (e) {
-      say((e as Error).message)
+      say((e as Error).message, { error: true })
       return false
     } finally {
       setBusy(false)
@@ -119,5 +135,5 @@ export function useEventsAdmin(say: (msg: string) => void) {
   const removeRsvp = (eventId: string, rsvpId: string) =>
     run(() => call(`/api/eventos/${eventId}/inscritos/${rsvpId}`, "DELETE"), "Inscrição removida")
 
-  return { events, busy, save, create, togglePublished, remove, listRsvps, removeRsvp }
+  return { events, loading, error, retry, busy, save, create, togglePublished, remove, listRsvps, removeRsvp }
 }

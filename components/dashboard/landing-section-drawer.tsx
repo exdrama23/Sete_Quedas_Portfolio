@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react"
 import { motion } from "framer-motion"
-import { Maximize2, Minimize2, Plus, RotateCcw, Trash2, Upload, X } from "lucide-react"
+import { ArrowDown, ArrowUp, ChevronDown, Maximize2, Minimize2, Plus, RotateCcw, Trash2, Upload, X } from "lucide-react"
 
+import { ConfirmDialog, type ConfirmRequest } from "@/components/dashboard/overlays"
 import type { LandingFields, LandingPatch } from "@/components/dashboard/use-landing-admin"
 import { GALLERY_UPLOAD_TYPES } from "@/lib/gallery-types"
 import { optimizedImage } from "@/lib/image"
@@ -20,6 +21,7 @@ interface Props {
   def: LandingSectionDef
   section: LandingSectionDTO
   busy: boolean
+  readOnly?: boolean
   onUpload: (file: File) => Promise<LandingImage | null>
   onSave: (body: LandingPatch) => Promise<boolean>
   onClose: () => void
@@ -29,7 +31,7 @@ type Row = { key: string; values: LandingValues }
 
 const toRows = (items: LandingValues[]): Row[] => items.map((values, i) => ({ key: `${i}`, values }))
 
-export default function LandingSectionDrawer({ def, section, busy, onUpload, onSave, onClose }: Props) {
+export default function LandingSectionDrawer({ def, section, busy, readOnly, onUpload, onSave, onClose }: Props) {
   const [values, setValues] = useState(section.content)
   const [visible, setVisible] = useState(section.visible)
   const [publicIds, setPublicIds] = useState<Record<string, string>>({})
@@ -37,6 +39,7 @@ export default function LandingSectionDrawer({ def, section, busy, onUpload, onS
   const [rows, setRows] = useState(() => toRows(section.items))
   const { list } = def
   const [expanded, setExpanded] = useState(false)
+  const [ask, setAsk] = useState<ConfirmRequest | null>(null)
 
   const changed = def.fields.filter((f) => values[f.id] !== section.content[f.id])
   const listChanged = JSON.stringify(rows.map((r) => r.values)) !== JSON.stringify(section.items)
@@ -49,7 +52,8 @@ export default function LandingSectionDrawer({ def, section, busy, onUpload, onS
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close()
+      // o diálogo de confirmação marca o Esc que consome
+      if (e.key === "Escape" && !e.defaultPrevented) close()
     }
     const onUnload = (e: BeforeUnloadEvent) => {
       if (dirty) e.preventDefault()
@@ -74,9 +78,31 @@ export default function LandingSectionDrawer({ def, section, busy, onUpload, onS
   }
 
   const removeItem = (key: string, name: string) => {
-    if (!window.confirm(`Remover ${name}? A remoção vale depois de salvar.`)) return
-    setRows((current) => current.filter((r) => r.key !== key))
+    setAsk({
+      title: `Remover ${name}?`,
+      message: "O item sai do site quando você salvar e publicar.",
+      confirmLabel: "Remover",
+      onConfirm: () => setRows((current) => current.filter((r) => r.key !== key)),
+    })
   }
+
+  const moveItem = (index: number, step: -1 | 1) =>
+    setRows((current) => {
+      const next = [...current]
+      ;[next[index], next[index + step]] = [next[index + step], next[index]]
+      return next
+    })
+
+  const restore = () =>
+    setAsk({
+      title: `Restaurar padrão de “${def.label}”?`,
+      message: "Todos os textos, imagens e itens desta seção voltam ao original. A mudança só vai para o site quando você salvar e publicar.",
+      confirmLabel: "Restaurar",
+      onConfirm: () => {
+        setValues(defaultValues(def))
+        setRows(toRows(list?.defaults ?? []))
+      },
+    })
 
   const renderField = (f: LandingField, id: string, value: string, onChange: (value: string) => void) => (
     <div key={f.id} className="grid min-w-0 gap-1.5 text-[12.5px] font-medium" style={{ color: "var(--cp-muted)" }}>
@@ -173,7 +199,7 @@ export default function LandingSectionDrawer({ def, section, busy, onUpload, onS
           </button>
         </div>
 
-        <div className={`cp-scroll grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4 ${expanded ? "sm:px-[max(1rem,calc((100%-720px)/2))]" : ""}`}>
+        <fieldset disabled={readOnly} className={`cp-scroll grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4 ${expanded ? "sm:px-[max(1rem,calc((100%-720px)/2))]" : ""}`}>
           <label className="flex items-center gap-2 text-[13.5px] font-medium">
             <input type="checkbox" className="size-4 accent-[var(--cp-accent)]" checked={visible} onChange={(e) => setVisible(e.target.checked)} />
             Exibir esta seção na landing page
@@ -183,17 +209,32 @@ export default function LandingSectionDrawer({ def, section, busy, onUpload, onS
             <>
               {rows.map((row, index) => {
                 const title = `${list.itemLabel} ${index + 1}`
+                const name = row.values.name || row.values.title
                 return (
-                  <fieldset key={row.key} className="grid min-w-0 gap-4 rounded-xl p-3" style={{ border: "1px solid var(--cp-border)" }}>
-                    <legend className="px-1 text-[13.5px] font-semibold">{title}</legend>
-                    {list.fields.map((f) => renderField(f, `landing-${row.key}-${f.id}`, row.values[f.id], (v) => setItem(row.key, f.id, v)))}
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="min-w-0 truncate text-[12px]" style={{ color: "var(--cp-muted)" }}>{row.values.slug ? `/biografia/${row.values.slug}` : ""}</span>
-                      <button type="button" className="cp-btn cp-btn-ghost cp-focus" onClick={() => removeItem(row.key, row.values.name || row.values.title || title)}>
-                        <Trash2 className="size-4" aria-hidden="true" /> Remover {list.itemLabel.toLowerCase()}
-                      </button>
+                  // `open` constante: só o item recém-criado começa aberto
+                  <details key={row.key} className="group min-w-0 rounded-xl" style={{ border: "1px solid var(--cp-border)" }} open={row.key.startsWith("new-")} onInvalidCapture={(e) => { e.currentTarget.open = true }}>
+                    <summary className="cp-focus flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2 text-[13.5px] font-semibold">
+                      <ChevronDown className="size-4 flex-none -rotate-90 group-open:rotate-0" aria-hidden="true" />
+                      <span className="min-w-0 flex-1 truncate">{name ? `${title} · ${name}` : title}</span>
+                    </summary>
+                    <div className="grid min-w-0 gap-4 px-3 pb-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button type="button" className="cp-btn cp-focus" disabled={index === 0} onClick={() => moveItem(index, -1)}>
+                          <ArrowUp className="size-4" aria-hidden="true" /> Subir
+                        </button>
+                        <button type="button" className="cp-btn cp-focus" disabled={index === rows.length - 1} onClick={() => moveItem(index, 1)}>
+                          <ArrowDown className="size-4" aria-hidden="true" /> Descer
+                        </button>
+                      </div>
+                      {list.fields.map((f) => renderField(f, `landing-${row.key}-${f.id}`, row.values[f.id], (v) => setItem(row.key, f.id, v)))}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="min-w-0 truncate text-[12px]" style={{ color: "var(--cp-muted)" }}>{row.values.slug ? `/biografia/${row.values.slug}` : ""}</span>
+                        <button type="button" className="cp-btn cp-btn-ghost cp-focus" onClick={() => removeItem(row.key, name || title)}>
+                          <Trash2 className="size-4" aria-hidden="true" /> Remover {list.itemLabel.toLowerCase()}
+                        </button>
+                      </div>
                     </div>
-                  </fieldset>
+                  </details>
                 )
               })}
               <button type="button" className="cp-btn cp-focus" disabled={rows.length >= list.max} onClick={addItem}>
@@ -201,16 +242,19 @@ export default function LandingSectionDrawer({ def, section, busy, onUpload, onS
               </button>
             </>
           ) : null}
-        </div>
+        </fieldset>
 
-        <div className="flex flex-wrap items-center gap-2 p-4" style={{ borderTop: "1px solid var(--cp-border)" }}>
-          <button type="button" className="cp-btn cp-btn-ghost cp-focus mr-auto" disabled={busy} onClick={() => { setValues(defaultValues(def)); setRows(toRows(list?.defaults ?? [])) }}>
-            <RotateCcw className="size-4" aria-hidden="true" /> Restaurar padrão
-          </button>
+        <div className="flex flex-wrap items-center justify-end gap-2 p-4" style={{ borderTop: "1px solid var(--cp-border)" }}>
+          {!readOnly && (
+            <button type="button" className="cp-btn cp-btn-ghost cp-focus mr-auto" disabled={busy} onClick={restore}>
+              <RotateCcw className="size-4" aria-hidden="true" /> Restaurar padrão
+            </button>
+          )}
           <button type="button" className="cp-btn cp-focus" onClick={close}>Cancelar</button>
-          <button type="submit" className="cp-btn cp-btn-primary cp-focus" disabled={busy || !dirty}>Salvar</button>
+          {!readOnly && <button type="submit" className="cp-btn cp-btn-primary cp-focus" disabled={busy || !dirty}>Salvar e publicar</button>}
         </div>
       </motion.form>
+      <ConfirmDialog request={ask} onClose={() => setAsk(null)} />
     </motion.div>
   )
 }

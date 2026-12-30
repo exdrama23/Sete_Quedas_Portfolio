@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 
+import type { Say } from "@/components/dashboard/overlays"
 import { apiFetch, readApiError } from "@/lib/api-client"
 import {
   GALLERY_MAX_FILE_BYTES,
@@ -16,7 +17,7 @@ async function fetchFolders() {
 }
 
 /** Estado e operações da aba Galeria do painel. */
-export function useGalleryAdmin(say: (msg: string) => void) {
+export function useGalleryAdmin(say: Say, enabled: boolean) {
   const [folders, setFolders] = useState<GalleryFolderDTO[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -26,7 +27,7 @@ export function useGalleryAdmin(say: (msg: string) => void) {
     () =>
       fetchFolders()
         .then(setFolders)
-        .catch((e: Error) => say(e.message))
+        .catch((e: Error) => say(e.message, { error: true }))
         .finally(() => setLoading(false)),
     // say só dispara o toast; não precisa recriar a função
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -34,8 +35,8 @@ export function useGalleryAdmin(say: (msg: string) => void) {
   )
 
   useEffect(() => {
-    void reload()
-  }, [reload])
+    if (enabled) void reload()
+  }, [reload, enabled])
 
   /** Faz a chamada, recarrega a lista e devolve o corpo (ou null em erro). */
   const request = async (url: string, method: string, body: unknown, success: string) => {
@@ -46,7 +47,7 @@ export function useGalleryAdmin(say: (msg: string) => void) {
         ...(body ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}),
       })
       if (!response.ok) {
-        say(await readApiError(response))
+        say(await readApiError(response), { error: true })
         return null
       }
       const data = (await response.json()) as { folder?: { id: string } }
@@ -54,7 +55,7 @@ export function useGalleryAdmin(say: (msg: string) => void) {
       say(success)
       return data
     } catch {
-      say("Falha de conexão. Tente novamente.")
+      say("Falha de conexão. Tente novamente.", { error: true })
       return null
     } finally {
       setBusy(false)
@@ -65,7 +66,7 @@ export function useGalleryAdmin(say: (msg: string) => void) {
   const upload = async (folderId: string, selected: File[]) => {
     const files = selected.filter((f) => GALLERY_UPLOAD_TYPES.includes(f.type) && f.size <= GALLERY_MAX_FILE_BYTES)
     const skipped = selected.length - files.length
-    if (files.length === 0) return say("Nenhuma imagem JPEG, PNG ou WebP de até 10 MB.")
+    if (files.length === 0) return say("Nenhuma imagem JPEG, PNG ou WebP de até 10 MB.", { error: true })
 
     setBusy(true)
     let sent = 0
@@ -97,7 +98,7 @@ export function useGalleryAdmin(say: (msg: string) => void) {
       skipped ? `${skipped} ignorada${skipped === 1 ? "" : "s"}` : "",
       error,
     ]
-    say(notes.filter(Boolean).join(" · "))
+    say(notes.filter(Boolean).join(" · "), { error: Boolean(error) })
   }
 
   return { folders, loading, busy, progress, request, upload }
