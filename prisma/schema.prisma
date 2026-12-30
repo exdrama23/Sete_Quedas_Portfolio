@@ -36,11 +36,32 @@ model User {
   events      ClassEvent[] @relation("ProfessorEvents")
   songs       Song[]
 
+  // Cargo: o que um ALUNO pode ver/editar no painel. ownedRoles = cargos do professor.
+  accessRoleId String?
+  accessRole   AccessRole?  @relation("AccessRoleUsers", fields: [accessRoleId], references: [id], onDelete: SetNull)
+  ownedRoles   AccessRole[] @relation("ProfessorAccessRoles")
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([professorId])
   @@index([role])
+  @@index([accessRoleId])
+}
+
+model AccessRole {
+  id          String @id @default(cuid())
+  name        String @db.VarChar(40)
+  permissions Json   @default("{}")
+
+  professorId String
+  professor   User   @relation("ProfessorAccessRoles", fields: [professorId], references: [id], onDelete: Cascade)
+  users       User[] @relation("AccessRoleUsers")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([professorId, name])
 }
 
 model ClassEvent {

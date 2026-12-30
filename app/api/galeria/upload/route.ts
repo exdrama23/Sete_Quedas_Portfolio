@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { ensureRole, requireApiUser } from "@/lib/auth/session";
+import { requireArea } from "@/lib/auth/session";
 import { getCloudinaryConfig, uploadImage } from "@/lib/cloudinary";
 import { findFolder, nextImageOrder, toImageResponse } from "@/lib/gallery";
 import {
@@ -14,7 +14,7 @@ import { prisma } from "@/lib/prisma";
 
 export async function POST(request: NextRequest) {
   try {
-    ensureRole(await requireApiUser(request), ["PROFESSOR"]);
+    await requireArea(request, "galeria", "editar");
     getCloudinaryConfig();
 
     const form = await request.formData().catch(() => {

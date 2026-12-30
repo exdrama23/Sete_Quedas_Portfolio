@@ -21,7 +21,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/sign-in-3-utils/input-group"
 import { useAuth } from "@/components/providers/AuthProvider"
-import { ROLE_HOME, type PublicUser } from "@/lib/auth/types"
+import { homePath, type PublicUser } from "@/lib/auth/types"
 import { FancyButton } from "@/components/ui/fancy-button"
 import { Icons } from "@/components/ui/sign-in-3-utils/icons"
 
@@ -72,7 +72,7 @@ export function SignIn({ redirectTo }: { redirectTo?: string }) {
         redirectTo?.startsWith("/") &&
         !redirectTo.startsWith("//") &&
         !redirectTo.includes("\\")
-      router.replace(safe ? redirectTo! : ROLE_HOME[data.user.role])
+      router.replace(safe ? redirectTo! : homePath(data.user))
       router.refresh()
     } catch {
       setError("Falha de conexão. Tente novamente.")

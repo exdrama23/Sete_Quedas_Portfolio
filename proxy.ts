@@ -34,7 +34,8 @@ export default async function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if ((pathname.startsWith("/professor") || pathname.startsWith("/dashboard")) && session.role !== "PROFESSOR") {
+  // /dashboard: quem tem cargo também entra; o layout confere no banco.
+  if (pathname.startsWith("/professor") && session.role !== "PROFESSOR") {
     return NextResponse.redirect(new URL(ROLE_HOME[session.role], request.url));
   }
 

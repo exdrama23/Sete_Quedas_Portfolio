@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 
-import { ensureRole, requireApiUser } from "@/lib/auth/session"
-import { findOwnedEvent } from "@/lib/events"
+import { requireOwnedEvent } from "@/lib/auth/session"
 import { handleApiError } from "@/lib/http"
 import { prisma } from "@/lib/prisma"
 
@@ -9,9 +8,7 @@ type RouteContext = { params: Promise<{ id: string }> }
 
 export async function GET(request: NextRequest, { params }: RouteContext) {
   try {
-    const auth = await requireApiUser(request)
-    ensureRole(auth, ["PROFESSOR"])
-    const event = await findOwnedEvent(auth.id, (await params).id)
+    const event = await requireOwnedEvent(request, (await params).id, "ver")
 
     const rsvps = await prisma.eventRsvp.findMany({
       where: { eventId: event.id },

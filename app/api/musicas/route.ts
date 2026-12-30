@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { ensureRole, requireApiUser } from "@/lib/auth/session";
+import { requireArea } from "@/lib/auth/session";
 import { handleApiError, parseJsonBody } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { songError } from "@/lib/song-import";
@@ -18,10 +18,9 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
   try {
     if (request.nextUrl.searchParams.get("all") === "1") {
-      const auth = await requireApiUser(request);
-      ensureRole(auth, ["PROFESSOR"]);
+      const { ownerId } = await requireArea(request, "musicas", "ver");
       const songs = await prisma.song.findMany({
-        where: { createdById: auth.id },
+        where: { createdById: ownerId },
         orderBy: SONG_ORDER,
       });
       return NextResponse.json({ songs: songs.map(toSongResponse) });
@@ -43,12 +42,11 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await requireApiUser(request);
-    ensureRole(auth, ["PROFESSOR"]);
+    const { ownerId } = await requireArea(request, "musicas", "editar");
 
     const { songs } = songsCreateSchema.parse(await parseJsonBody(request));
     const existing = (
-      await prisma.song.findMany({ where: { createdById: auth.id } })
+      await prisma.song.findMany({ where: { createdById: ownerId } })
     ).map(toSongResponse);
 
     const skipped: { title: string; reason: string }[] = [];
@@ -74,7 +72,7 @@ export async function POST(request: NextRequest) {
             audioPublicId: ownedPublicId(audio, audioPublicId),
             imageUrl: image,
             imagePublicId: ownedPublicId(image, imagePublicId),
-            createdById: auth.id,
+            createdById: ownerId,
             createdAt: new Date(now - i),
           },
         }),

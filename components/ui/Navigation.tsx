@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation"
 import { LogOut } from "lucide-react"
 import { navItems } from "@/data/navigation"
 import { useAuth } from "@/components/providers/AuthProvider"
-import { ROLE_HOME } from "@/lib/auth/types"
+import { homePath } from "@/lib/auth/types"
 
 export default function Navigation() {
   const [open, setOpen] = useState(false)
@@ -92,7 +92,7 @@ export default function Navigation() {
               user ? (
                 <div className="flex items-center gap-2">
                   <Link
-                    href={ROLE_HOME[user.role]}
+                    href={homePath(user)}
                     className="flex items-center gap-2 rounded-full bg-amber-500 px-4 py-2 text-sm font-semibold text-stone-950 transition-colors hover:bg-amber-400"
                     title={`${user.name} • ${user.role === "PROFESSOR" ? "Professor" : "Aluno"}`}
                   >
@@ -202,7 +202,7 @@ export default function Navigation() {
                   </button>
                 </div>
                 <Link
-                  href={ROLE_HOME[user.role]}
+                  href={homePath(user)}
                   onClick={() => setOpen(false)}
                   className="inline-flex w-fit items-center justify-center rounded-full bg-amber-500 px-8 py-4 text-sm font-bold uppercase tracking-wider text-stone-950 transition-transform hover:scale-105 active:scale-95"
                 >

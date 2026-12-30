@@ -1,10 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { can } from "@/lib/auth/permissions";
 import {
-  ensureRole,
+  assertArea,
   getEventScope,
   getServerSession,
+  loadAccess,
   requireApiUser,
+  requireArea,
 } from "@/lib/auth/session";
 import { WITH_SIGNUPS } from "@/lib/events";
 import { handleApiError, parseJsonBody } from "@/lib/http";
@@ -18,6 +21,7 @@ export async function GET(request: NextRequest) {
       request.headers.has("authorization") ||
       (await getServerSession()) !== null;
     const auth = hasSession ? await requireApiUser(request) : null;
+    const access = auth ? await loadAccess(auth) : null;
     const scope = auth ? getEventScope(auth) : null;
 
     if (auth && !scope) {
@@ -27,7 +31,16 @@ export async function GET(request: NextRequest) {
     const events = await prisma.classEvent.findMany({
       where: {
         ...(scope ?? { professor: { role: "PROFESSOR", active: true } }),
-        ...(auth?.role === "PROFESSOR" ? {} : { published: true }),
+        // rascunho só aparece para quem vê a área dele
+        ...(access?.isProfessor
+          ? {}
+          : {
+              OR: [
+                { published: true },
+                ...(can(access?.permissions, "calendario", "ver") ? [{ kind: "AULA" as const }] : []),
+                ...(can(access?.permissions, "eventos", "ver") ? [{ kind: "EVENTO" as const }] : []),
+              ],
+            }),
       },
       include: WITH_SIGNUPS,
       orderBy: { startTime: "asc" },
@@ -41,10 +54,10 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await requireApiUser(request);
-    ensureRole(auth, ["PROFESSOR"]);
+    const access = await requireArea(request, ["calendario", "eventos"], "editar");
 
     const data = eventCreateSchema.parse(await parseJsonBody(request));
+    assertArea(access, data.kind === "EVENTO" ? "eventos" : "calendario", "editar");
 
     const event = await prisma.classEvent.create({
       data: {
@@ -61,7 +74,7 @@ export async function POST(request: NextRequest) {
         images: data.images,
         capacity: data.capacity,
         ...(data.kind === "EVENTO" ? EVENTO_APPEARANCE : {}),
-        professorId: auth.id,
+        professorId: access.ownerId,
       },
     });
 

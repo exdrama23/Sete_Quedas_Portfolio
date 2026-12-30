@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { galleryImages } from "@/data/gallery";
-import { ensureRole, requireApiUser } from "@/lib/auth/session";
+import { requireArea } from "@/lib/auth/session";
 import { nextFolderOrder } from "@/lib/gallery";
 import { handleApiError, HttpError } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
@@ -10,7 +10,7 @@ const FOLDER_NAME = "Geral";
 
 export async function POST(request: NextRequest) {
   try {
-    ensureRole(await requireApiUser(request), ["PROFESSOR"]);
+    await requireArea(request, "galeria", "editar");
 
     if (await prisma.galleryFolder.findFirst({ where: { name: FOLDER_NAME } })) {
       throw new HttpError(

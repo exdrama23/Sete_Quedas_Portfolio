@@ -9,7 +9,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ROLE_HOME, type PublicUser } from "@/lib/auth/types";
+import { homePath, type PublicUser } from "@/lib/auth/types";
 
 interface LoginFormProps {
   redirectTo?: string;
@@ -58,7 +58,7 @@ export default function LoginForm({ redirectTo }: LoginFormProps) {
       }
 
       setUser(data.user);
-      const roleHome = ROLE_HOME[data.user.role];
+      const roleHome = homePath(data.user);
       router.replace(getSafeRedirect(redirectTo, roleHome));
       router.refresh();
     } catch {

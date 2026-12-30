@@ -13,6 +13,7 @@ export const createStudentSchema = z.object({
     .string()
     .min(8, "A senha inicial deve ter ao menos 8 caracteres.")
     .max(72, "A senha deve ter no máximo 72 caracteres."),
+  accessRoleId: z.string().min(1).nullish(),
 });
 
 export const updateStudentSchema = z
@@ -30,6 +31,7 @@ export const updateStudentSchema = z
       .max(72, "A senha deve ter no máximo 72 caracteres.")
       .optional(),
     active: z.boolean().optional(),
+    accessRoleId: z.string().min(1).nullish(),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: "Informe ao menos um campo para atualizar.",

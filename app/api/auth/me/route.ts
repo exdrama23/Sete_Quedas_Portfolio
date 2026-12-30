@@ -9,7 +9,10 @@ export async function GET(request: NextRequest) {
   try {
     const auth = await requireApiUser(request);
 
-    const user = await prisma.user.findUnique({ where: { id: auth.id } });
+    const user = await prisma.user.findUnique({
+      where: { id: auth.id },
+      include: { accessRole: true },
+    });
 
     if (!user || !user.active) {
       throw new HttpError(401, "UNAUTHORIZED", "Sessão inválida.");

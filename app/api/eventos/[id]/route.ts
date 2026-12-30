@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { ensureRole, requireApiUser } from "@/lib/auth/session";
+import { requireOwnedEvent } from "@/lib/auth/session";
 import { destroyEventImages } from "@/lib/cloudinary";
-import { findOwnedEvent, findPublicEvent, WITH_SIGNUPS } from "@/lib/events";
+import { findPublicEvent, WITH_SIGNUPS } from "@/lib/events";
 import { handleApiError, HttpError, parseJsonBody } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { toEventImages, toEventResponse } from "@/lib/serializers";
@@ -24,11 +24,7 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
 
 export async function PATCH(request: NextRequest, { params }: RouteContext) {
   try {
-    const auth = await requireApiUser(request);
-    ensureRole(auth, ["PROFESSOR"]);
-
-    const { id } = await params;
-    const existing = await findOwnedEvent(auth.id, id);
+    const existing = await requireOwnedEvent(request, (await params).id, "editar");
     const data = eventInputSchema.parse(await parseJsonBody(request));
 
     const event = await prisma.classEvent.update({
@@ -65,11 +61,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
 
 export async function DELETE(request: NextRequest, { params }: RouteContext) {
   try {
-    const auth = await requireApiUser(request);
-    ensureRole(auth, ["PROFESSOR"]);
-
-    const { id } = await params;
-    const event = await findOwnedEvent(auth.id, id);
+    const event = await requireOwnedEvent(request, (await params).id, "editar");
 
     await prisma.classEvent.delete({ where: { id: event.id } });
     await destroyEventImages(toEventImages(event.images));

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { ensureRole, requireApiUser } from "@/lib/auth/session";
+import { requireArea } from "@/lib/auth/session";
 import { listFolders, nextFolderOrder } from "@/lib/gallery";
 import { handleApiError, parseJsonBody } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
@@ -10,7 +10,7 @@ import { folderCreateSchema } from "@/lib/validations/gallery";
 export async function GET(request: NextRequest) {
   try {
     const all = request.nextUrl.searchParams.get("all") === "1";
-    if (all) ensureRole(await requireApiUser(request), ["PROFESSOR"]);
+    if (all) await requireArea(request, "galeria", "ver");
 
     return NextResponse.json({ folders: await listFolders(!all) });
   } catch (error) {
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    ensureRole(await requireApiUser(request), ["PROFESSOR"]);
+    await requireArea(request, "galeria", "editar");
     const { name } = folderCreateSchema.parse(await parseJsonBody(request));
 
     const folder = await prisma.galleryFolder.create({

@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { findGrantableRole } from "@/lib/access-roles";
 import { hashPassword } from "@/lib/auth/password";
-import { ensureRole, requireApiUser } from "@/lib/auth/session";
+import { requireArea } from "@/lib/auth/session";
 import { handleApiError, parseJsonBody } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { toPublicUser } from "@/lib/serializers";
@@ -9,11 +10,11 @@ import { createStudentSchema } from "@/lib/validations/student";
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireApiUser(request);
-    ensureRole(auth, ["PROFESSOR"]);
+    const { ownerId } = await requireArea(request, "alunos", "ver");
 
     const students = await prisma.user.findMany({
-      where: { professorId: auth.id, role: "ALUNO" },
+      where: { professorId: ownerId, role: "ALUNO" },
+      include: { accessRole: true },
       orderBy: { name: "asc" },
     });
 
@@ -25,10 +26,10 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await requireApiUser(request);
-    ensureRole(auth, ["PROFESSOR"]);
+    const access = await requireArea(request, "alunos", "editar");
 
     const data = createStudentSchema.parse(await parseJsonBody(request));
+    if (data.accessRoleId) await findGrantableRole(access, data.accessRoleId);
     const passwordHash = await hashPassword(data.password);
 
     const student = await prisma.user.create({
@@ -37,8 +38,10 @@ export async function POST(request: NextRequest) {
         email: data.email,
         passwordHash,
         role: "ALUNO",
-        professorId: auth.id,
+        professorId: access.ownerId,
+        accessRoleId: data.accessRoleId ?? null,
       },
+      include: { accessRole: true },
     });
 
     return NextResponse.json(

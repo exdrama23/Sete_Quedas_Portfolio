@@ -1,3 +1,4 @@
+import { toPermissions } from "@/lib/auth/permissions";
 import type { EventImage } from "@/lib/event-types";
 import type { Role } from "@/lib/auth/types";
 
@@ -9,6 +10,8 @@ interface UserLike {
   active: boolean;
   professorId: string | null;
   createdAt: Date | string;
+  accessRoleId?: string | null;
+  accessRole?: { name: string; permissions: unknown } | null;
 }
 
 interface EventLike {
@@ -48,6 +51,9 @@ export function toPublicUser(user: UserLike) {
     active: user.active,
     professorId: user.professorId,
     createdAt: toIso(user.createdAt),
+    accessRoleId: user.accessRoleId ?? null,
+    accessRoleName: user.accessRole?.name ?? null,
+    permissions: user.accessRole ? toPermissions(user.accessRole.permissions) : null,
   };
 }
 

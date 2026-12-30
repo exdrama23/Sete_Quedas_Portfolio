@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { ensureRole, requireApiUser } from "@/lib/auth/session";
+import { requireArea } from "@/lib/auth/session";
 import { destroyImages } from "@/lib/cloudinary";
 import { findImage, toImageResponse } from "@/lib/gallery";
 import { handleApiError, parseJsonBody } from "@/lib/http";
@@ -11,7 +11,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: NextRequest, { params }: RouteContext) {
   try {
-    ensureRole(await requireApiUser(request), ["PROFESSOR"]);
+    await requireArea(request, "galeria", "editar");
     const { id } = await params;
     await findImage(id);
     const data = imageUpdateSchema.parse(await parseJsonBody(request));
@@ -26,7 +26,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
 
 export async function DELETE(request: NextRequest, { params }: RouteContext) {
   try {
-    ensureRole(await requireApiUser(request), ["PROFESSOR"]);
+    await requireArea(request, "galeria", "editar");
     const { id } = await params;
     const image = await findImage(id);
 

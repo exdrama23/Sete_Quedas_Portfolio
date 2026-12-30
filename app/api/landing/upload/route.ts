@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 
-import { ensureRole, requireApiUser } from "@/lib/auth/session"
+import { requireArea } from "@/lib/auth/session"
 import { getCloudinaryConfig, uploadImage } from "@/lib/cloudinary"
 import { GALLERY_MAX_FILE_BYTES, GALLERY_UPLOAD_TYPES } from "@/lib/gallery-types"
 import { handleApiError, HttpError } from "@/lib/http"
@@ -8,7 +8,7 @@ import { handleApiError, HttpError } from "@/lib/http"
 // Só envia ao Cloudinary; a URL é gravada quando a seção for salva.
 export async function POST(request: NextRequest) {
   try {
-    ensureRole(await requireApiUser(request), ["PROFESSOR"])
+    await requireArea(request, "landing", "editar")
     getCloudinaryConfig()
 
     const form = await request.formData().catch(() => {

@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { requirePageUser } from "@/lib/auth/session"
+import { requireDashboardUser } from "@/lib/auth/session"
 
 export const metadata: Metadata = {
   title: "Painel — Capoeira Angola",
@@ -9,6 +9,6 @@ export const metadata: Metadata = {
 }
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  await requirePageUser(["PROFESSOR"])
+  await requireDashboardUser()
   return children
 }

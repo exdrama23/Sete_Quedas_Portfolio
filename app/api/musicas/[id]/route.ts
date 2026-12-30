@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { ensureRole, requireApiUser } from "@/lib/auth/session";
+import { requireArea } from "@/lib/auth/session";
 import { handleApiError, HttpError, parseJsonBody } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { songError } from "@/lib/song-import";
@@ -16,16 +16,15 @@ type RouteContext = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: NextRequest, { params }: RouteContext) {
   try {
-    const auth = await requireApiUser(request);
-    ensureRole(auth, ["PROFESSOR"]);
+    const { ownerId } = await requireArea(request, "musicas", "editar");
 
-    const existing = await findOwnedSong(auth.id, (await params).id);
+    const existing = await findOwnedSong(ownerId, (await params).id);
     const { audio, image, audioPublicId, imagePublicId, ...data } =
       songUpdateSchema.parse(await parseJsonBody(request));
 
     if (data.title !== undefined || data.artist !== undefined || audio !== undefined) {
       const current = toSongResponse(existing);
-      const others = await prisma.song.findMany({ where: { createdById: auth.id } });
+      const others = await prisma.song.findMany({ where: { createdById: ownerId } });
       const reason = songError(
         {
           title: data.title ?? current.title,
@@ -64,10 +63,9 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
 
 export async function DELETE(request: NextRequest, { params }: RouteContext) {
   try {
-    const auth = await requireApiUser(request);
-    ensureRole(auth, ["PROFESSOR"]);
+    const { ownerId } = await requireArea(request, "musicas", "editar");
 
-    const song = await findOwnedSong(auth.id, (await params).id);
+    const song = await findOwnedSong(ownerId, (await params).id);
     await prisma.song.delete({ where: { id: song.id } });
     await destroyUnusedSongAssets(song);
 

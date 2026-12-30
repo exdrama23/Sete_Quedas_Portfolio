@@ -32,7 +32,10 @@ export async function POST(request: NextRequest) {
       return limited;
     }
 
-    const user = await prisma.user.findUnique({ where: { email } });
+    const user = await prisma.user.findUnique({
+      where: { email },
+      include: { accessRole: true },
+    });
 
     const passwordMatches = await verifyPassword(
       password,

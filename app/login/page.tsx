@@ -2,8 +2,8 @@ import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
 import SignIn from "@/components/ui/sign-in-3"
-import { getVerifiedServerSession } from "@/lib/auth/session"
-import { ROLE_HOME } from "@/lib/auth/types"
+import { getVerifiedServerSession, loadAccess } from "@/lib/auth/session"
+import { homePath } from "@/lib/auth/types"
 
 export const metadata: Metadata = {
   title: "Entrar — Capoeira Angola",
@@ -18,7 +18,7 @@ export default async function LoginPage({
   const session = await getVerifiedServerSession()
 
   if (session) {
-    redirect(ROLE_HOME[session.role])
+    redirect(homePath({ role: session.role, permissions: (await loadAccess(session)).permissions }))
   }
 
   const params = await searchParams

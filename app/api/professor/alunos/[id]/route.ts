@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { assertManageableUser, findGrantableRole } from "@/lib/access-roles";
 import { hashPassword } from "@/lib/auth/password";
-import { ensureRole, requireApiUser } from "@/lib/auth/session";
+import { requireArea } from "@/lib/auth/session";
 import { handleApiError, HttpError, parseJsonBody } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { toPublicUser } from "@/lib/serializers";
@@ -12,6 +13,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 async function findOwnedStudent(professorId: string, studentId: string) {
   const student = await prisma.user.findFirst({
     where: { id: studentId, professorId, role: "ALUNO" },
+    include: { accessRole: true },
   });
 
   if (!student) {
@@ -27,11 +29,10 @@ async function findOwnedStudent(professorId: string, studentId: string) {
 
 export async function GET(request: NextRequest, { params }: RouteContext) {
   try {
-    const auth = await requireApiUser(request);
-    ensureRole(auth, ["PROFESSOR"]);
+    const { ownerId } = await requireArea(request, "alunos", "ver");
 
     const { id } = await params;
-    const student = await findOwnedStudent(auth.id, id);
+    const student = await findOwnedStudent(ownerId, id);
 
     return NextResponse.json({ student: toPublicUser(student) });
   } catch (error) {
@@ -41,19 +42,23 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
 
 export async function PATCH(request: NextRequest, { params }: RouteContext) {
   try {
-    const auth = await requireApiUser(request);
-    ensureRole(auth, ["PROFESSOR"]);
+    const access = await requireArea(request, "alunos", "editar");
 
     const { id } = await params;
-    const student = await findOwnedStudent(auth.id, id);
+    const student = await findOwnedStudent(access.ownerId, id);
+    assertManageableUser(access, student);
     const data = updateStudentSchema.parse(await parseJsonBody(request));
+
+    const roleChanged =
+      data.accessRoleId !== undefined && data.accessRoleId !== student.accessRoleId;
+    if (roleChanged && data.accessRoleId) await findGrantableRole(access, data.accessRoleId);
 
     const passwordHash = data.password
       ? await hashPassword(data.password)
       : undefined;
 
     const shouldInvalidateSessions =
-      Boolean(data.password) || data.active === false;
+      Boolean(data.password) || data.active === false || roleChanged;
 
     const updated = await prisma.user.update({
       where: { id: student.id },
@@ -62,10 +67,12 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
         ...(data.email !== undefined ? { email: data.email } : {}),
         ...(data.active !== undefined ? { active: data.active } : {}),
         ...(passwordHash ? { passwordHash } : {}),
+        ...(roleChanged ? { accessRoleId: data.accessRoleId } : {}),
         ...(shouldInvalidateSessions
           ? { tokenVersion: { increment: 1 } }
           : {}),
       },
+      include: { accessRole: true },
     });
 
     return NextResponse.json({ student: toPublicUser(updated) });
@@ -76,11 +83,11 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
 
 export async function DELETE(request: NextRequest, { params }: RouteContext) {
   try {
-    const auth = await requireApiUser(request);
-    ensureRole(auth, ["PROFESSOR"]);
+    const access = await requireArea(request, "alunos", "editar");
 
     const { id } = await params;
-    const student = await findOwnedStudent(auth.id, id);
+    const student = await findOwnedStudent(access.ownerId, id);
+    assertManageableUser(access, student);
 
     const updated = await prisma.user.update({
       where: { id: student.id },
@@ -88,6 +95,7 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
         active: false,
         tokenVersion: { increment: 1 },
       },
+      include: { accessRole: true },
     });
 
     return NextResponse.json({ student: toPublicUser(updated) });

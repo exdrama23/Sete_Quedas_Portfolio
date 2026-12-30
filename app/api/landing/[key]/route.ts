@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache"
 import { NextResponse, type NextRequest } from "next/server"
 
 import type { Prisma } from "@/generated/prisma/client"
-import { ensureRole, requireApiUser } from "@/lib/auth/session"
+import { requireArea } from "@/lib/auth/session"
 import { handleApiError, HttpError, parseJsonBody } from "@/lib/http"
 import { findLandingSection, LANDING_SECTIONS } from "@/lib/landing-sections"
 import { readItems } from "@/lib/landing"
@@ -13,7 +13,7 @@ type RouteContext = { params: Promise<{ key: string }> }
 
 export async function PATCH(request: NextRequest, { params }: RouteContext) {
   try {
-    ensureRole(await requireApiUser(request), ["PROFESSOR"])
+    await requireArea(request, "landing", "editar")
     const { key } = await params
     const section = findLandingSection(key)
     if (!section) throw new HttpError(404, "SECTION_NOT_FOUND", "Seção não encontrada.")
