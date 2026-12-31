@@ -59,7 +59,7 @@ export default async function Home() {
             <Eventos />
           </Sheet>
           {/* O calendário é o mesmo da landing anterior; aqui só troca fundo e fonte. */}
-          <Sheet id="dias" className="overflow-hidden bg-stone-50 pb-16 text-center text-stone-900 [&>section]:pb-8 [&_h2]:font-display [&_h2]:font-semibold">
+          <Sheet id="dias" className="overflow-hidden bg-stone-100 pb-16 text-center text-stone-900 [&>section]:bg-none [&>section]:pb-8 [&_[class*='bg-white/60']]:bg-white [&_h2]:font-display [&_h2]:font-semibold">
             <ClassDaysSection />
             <p className="px-5 text-stone-600">
               Horários: <Placeholder>HORÁRIOS DAS AULAS</Placeholder>
