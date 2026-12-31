@@ -71,6 +71,15 @@ export default function LandingMotion({ children }: { children: ReactNode }) {
         gsap.from(item, { y: 60, autoAlpha: 0, duration: 0.8, ease: "power3.out", scrollTrigger: { trigger: item, start: "top 92%" } }),
       )
 
+      // chamada final: a foto abre de um quadro para a folha toda
+      all("frame").forEach((frame) =>
+        gsap.fromTo(
+          frame,
+          { clipPath: "inset(18% 14% 18% 14% round 40px)" },
+          { clipPath: "inset(0% 0% 0% 0% round 0px)", ease: "none", scrollTrigger: { trigger: frame, start: "top 80%", end: "top 10%", scrub: true } },
+        ),
+      )
+
       // depoimentos: passam sozinhos, em sentidos opostos; param sob o ponteiro
       const loops = all("marquee").map((row, i) =>
         gsap.fromTo(row, { xPercent: i ? -50 : 0 }, { xPercent: i ? 0 : -50, duration: 32, ease: "none", repeat: -1 }),

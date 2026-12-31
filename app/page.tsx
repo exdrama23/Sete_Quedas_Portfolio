@@ -6,6 +6,8 @@ import Navigation from "@/components/ui/Navigation"
 import CapoeiraIntro from "@/components/ui/capoeira-intro"
 import Mestres from "@/components/sections/Mestres"
 import LandingGallerySection from "@/components/sections/LandingGallerySection"
+import ClassDaysSection from "@/components/sections/ClassDaysSection"
+import { ChamadaFinal, Duvidas, Passos, Placeholder } from "@/components/landing-v3/Fechamento"
 import Hero from "@/components/landing-v3/Hero"
 import Sobre from "@/components/landing-v3/Sobre"
 import Eventos from "@/components/landing-v3/Eventos"
@@ -56,6 +58,13 @@ export default async function Home() {
           <Sheet className="bg-stone-100 text-stone-900 shadow-[0_-24px_60px_rgba(0,0,0,0.35)]">
             <Eventos />
           </Sheet>
+          {/* O calendário é o mesmo da landing anterior; aqui só troca fundo e fonte. */}
+          <Sheet id="dias" className="overflow-hidden bg-stone-50 pb-16 text-center text-stone-900 [&>section]:pb-8 [&_h2]:font-display [&_h2]:font-semibold">
+            <ClassDaysSection />
+            <p className="px-5 text-stone-600">
+              Horários: <Placeholder>HORÁRIOS DAS AULAS</Placeholder>
+            </p>
+          </Sheet>
           {/* Só aparece com 80 ou mais fotos visíveis. */}
           <div className="relative z-10">
             <LandingGallerySection />
@@ -63,11 +72,20 @@ export default async function Home() {
           <Sheet id="depoimentos" className="bg-stone-200 text-stone-900">
             <Depoimentos />
           </Sheet>
+          <Sheet id="passos" className="bg-stone-100 text-stone-900">
+            <Passos />
+          </Sheet>
           {contato && (
             <Sheet className="overflow-hidden bg-stone-50">
               <Contato content={contato.content} />
             </Sheet>
           )}
+          <Sheet className="bg-stone-200 text-stone-900">
+            <Duvidas />
+          </Sheet>
+          <Sheet className="overflow-hidden bg-stone-950">
+            <ChamadaFinal />
+          </Sheet>
         </main>
         {rodape && (
           <div className="relative z-10">
