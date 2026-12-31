@@ -40,30 +40,32 @@ export default function LandingMotion({ children }: { children: ReactNode }) {
         scrollTrigger: { trigger: all("sheet")[0], start: "top bottom", end: "top top", scrub: true },
       })
 
+      // a folha dos mestres fica presa e a do sobre sobe por cima dela
+      const under = scope.querySelector<HTMLElement>("#mestres")?.closest<HTMLElement>('[data-v3="sheet"]')
+      if (under && scope.querySelector("#sobre")) {
+        gsap.to(under.firstElementChild, {
+          opacity: 0.35,
+          scale: 0.94,
+          ease: "none",
+          scrollTrigger: {
+            trigger: under,
+            // folha mais baixa que a tela prende pelo topo; mais alta, só depois de aparecer inteira
+            start: () => (under.offsetHeight < window.innerHeight ? "top top" : "bottom bottom"),
+            end: "+=100%",
+            pin: under,
+            pinSpacing: false,
+            scrub: true,
+            invalidateOnRefresh: true,
+          },
+        })
+      }
+
       all("title").forEach((title) =>
         gsap.from(title, { y: 50, autoAlpha: 0, duration: 0.9, ease: "power4.out", scrollTrigger: { trigger: title, start: "top 88%" } }),
       )
       all("rise").forEach((item) =>
         gsap.from(item, { y: 60, autoAlpha: 0, duration: 0.8, ease: "power3.out", scrollTrigger: { trigger: item, start: "top 92%" } }),
       )
-
-      // história: cena presa; foto e texto de cada capítulo entram em sequência
-      const [story] = all("story")
-      if (story) {
-        story.dataset.pinned = ""
-        const photos = all("story-photo")
-        const texts = all("story-text")
-        gsap.set(photos.slice(1), { clipPath: "inset(100% 0 0 0)" })
-        gsap.set(texts.slice(1), { autoAlpha: 0, y: 60 })
-        const timeline = gsap.timeline({ scrollTrigger: { trigger: story, start: "top top", end: "+=260%", pin: true, scrub: 0.6 } })
-        for (let i = 1; i < texts.length; i++) {
-          timeline
-            .to(texts[i - 1], { autoAlpha: 0, y: -60, duration: 0.5 }, "+=0.6")
-            .to(photos[i], { clipPath: "inset(0% 0 0 0)", duration: 1 }, "<")
-            .to(texts[i], { autoAlpha: 1, y: 0, duration: 0.5 }, "-=0.4")
-        }
-        timeline.to({}, { duration: 0.6 })
-      }
 
       // depoimentos: passam sozinhos, em sentidos opostos; param sob o ponteiro
       const loops = all("marquee").map((row, i) =>
@@ -88,7 +90,6 @@ export default function LandingMotion({ children }: { children: ReactNode }) {
           row.removeEventListener("pointerenter", pause)
           row.removeEventListener("pointerleave", play)
         })
-        if (story) delete story.dataset.pinned
       }
     })
 

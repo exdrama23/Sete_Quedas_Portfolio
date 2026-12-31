@@ -4,54 +4,47 @@ import type { LandingValues } from "@/lib/landing-sections"
 const bold = (text: string) =>
   text.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <strong key={i} className="text-amber-50">{part}</strong> : part))
 
-const CHAPTERS = [
-  { mark: "1988", title: "O começo", text: "paragraph1", image: "image1" },
-  { mark: "7x", title: "Nas rodas e torneios", text: "paragraph2", image: "image2" },
-  { mark: "Axé", title: "Gingando para a Vida", text: "paragraph3", image: "image3" },
-]
+function Photo({ src, width, alt, className }: { src: string; width: number; alt: string; className: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={optimizedImage(src, width)} alt={alt} loading="lazy" decoding="async" className={`h-full w-full object-cover ${className}`} />
+}
 
-/** Sem animação os capítulos ficam empilhados; `data-pinned` (posto pelo LandingMotion) sobrepõe todos na mesma cena. */
+/** Mesmo conteúdo da seção Aboult (components/sections/Aboult.tsx), na folha escura da landing. */
 export default function Sobre({ content }: { content: LandingValues }) {
   return (
-    <div className="text-amber-50">
-      <div className="mx-auto max-w-[1180px] px-5 pb-10 pt-20 md:pt-28">
-        <h2 className="font-display text-[clamp(2.3rem,6vw,4.9rem)] font-semibold leading-[1.05] tracking-tight">
-          {content.headline.split("\n").map((line, i) => (
-            <span key={i} data-v3="title" className="block">{line}</span>
-          ))}
-        </h2>
-        <blockquote data-v3="rise" className="mt-10 border-l-4 border-amber-500 pl-5">
-          <p className="font-display text-2xl md:text-3xl">&ldquo;{content.quote}&rdquo;</p>
-          <cite className="mt-3 block text-xs font-bold uppercase not-italic tracking-widest text-amber-500">{content.quoteAuthor}</cite>
-        </blockquote>
-      </div>
+    <div className="mx-auto max-w-[1180px] px-5 pb-28 pt-20 text-amber-50 md:pt-28">
+      <h2 className="mb-14 font-display text-[clamp(2.3rem,6vw,4.9rem)] font-semibold leading-[1.05] tracking-tight md:mb-20">
+        {content.headline.split("\n").map((line, i) => (
+          <span key={i} data-v3="title" className="block">{line}</span>
+        ))}
+      </h2>
 
-      <div data-v3="story" className="group mx-auto bg-stone-950 grid max-w-[1180px] gap-10 px-5 pb-28 data-[pinned]:h-svh data-[pinned]:grid-rows-[minmax(0,38%)_1fr] data-[pinned]:gap-5 data-[pinned]:pb-6 data-[pinned]:pt-20 lg:data-[pinned]:grid-cols-2 lg:data-[pinned]:grid-rows-1 lg:data-[pinned]:gap-16">
-        <div className="contents group-data-[pinned]:grid group-data-[pinned]:min-h-0">
-          {CHAPTERS.map((chapter, i) => (
-            <figure
-              key={chapter.image}
-              data-v3="story-photo"
-              style={{ order: i * 2 }}
-              className="aspect-[4/3] min-h-0 overflow-hidden rounded-3xl bg-stone-900 group-data-[pinned]:aspect-auto group-data-[pinned]:h-full group-data-[pinned]:[grid-area:1/1]"
-            >
-              {content[chapter.image] ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={optimizedImage(content[chapter.image], 1200)} alt="Capoeira Sete Quedas" loading="lazy" className="h-full w-full object-cover" />
-              ) : (
-                <p className="flex h-full items-center justify-center border-2 border-dashed border-stone-600 text-stone-400">[FOTO]</p>
-              )}
-            </figure>
-          ))}
+      <div className="grid gap-12 md:grid-cols-2 lg:gap-20">
+        <div className="flex flex-col gap-6">
+          <div data-v3="rise" className="aspect-[4/3] overflow-hidden rounded-3xl bg-stone-900">
+            <Photo src={content.image1} width={900} alt="Capoeira Sete Quedas" className="grayscale" />
+          </div>
+          <figure data-v3="rise" className="relative aspect-[3/4] overflow-hidden rounded-3xl bg-stone-900">
+            <Photo src={content.image2} width={800} alt="Mestre Coragem e o Grupo Sete Quedas" className="grayscale" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
+            <figcaption className="absolute bottom-8 left-8 right-8">
+              <p className="font-display text-2xl leading-snug">&ldquo;{content.quote}&rdquo;</p>
+              <span className="mt-4 block text-xs font-bold uppercase tracking-widest text-amber-500">— {content.quoteAuthor}</span>
+            </figcaption>
+          </figure>
         </div>
-        <div className="contents group-data-[pinned]:grid group-data-[pinned]:min-h-0 lg:group-data-[pinned]:content-center">
-          {CHAPTERS.map((chapter, i) => (
-            <article key={chapter.text} data-v3="story-text" style={{ order: i * 2 + 1 }} className="min-h-0 group-data-[pinned]:[grid-area:1/1]">
-              <b className="block font-display text-5xl leading-none text-amber-500 md:text-8xl">{chapter.mark}</b>
-              <h3 className="mb-3 mt-2 font-display text-2xl md:text-4xl">{chapter.title}</h3>
-              <p className="text-sm leading-relaxed text-stone-300 md:text-base">{bold(content[chapter.text])}</p>
-            </article>
-          ))}
+
+        <div className="flex flex-col justify-center gap-8 text-base leading-relaxed text-stone-300 md:text-lg">
+          <p data-v3="rise">{bold(content.paragraph1)}</p>
+          <div data-v3="rise" className="aspect-[16/9] overflow-hidden rounded-3xl bg-stone-900">
+            <Photo src={content.image3} width={1200} alt="Rodas e Competições do Sete Quedas" className="" />
+          </div>
+          <p data-v3="rise">{bold(content.paragraph2)}</p>
+          <p data-v3="rise">{bold(content.paragraph3)}</p>
+          <div data-v3="rise" className="flex flex-wrap items-center gap-8 text-base font-medium text-amber-50">
+            <a href="#historia" className="border-b-2 border-amber-500 pb-1 transition-colors hover:text-amber-300">{content.link1Label}</a>
+            <a href="#eventos" className="border-b-2 border-stone-400 pb-1 transition-colors hover:text-stone-300">{content.link2Label}</a>
+          </div>
         </div>
       </div>
     </div>

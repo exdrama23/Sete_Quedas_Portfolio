@@ -49,7 +49,7 @@ export default async function Home() {
             </Sheet>
           )}
           {sobre && (
-            <Sheet id="sobre" className="bg-stone-950">
+            <Sheet id="sobre" className="bg-stone-950 shadow-[0_-24px_60px_rgba(0,0,0,0.35)]">
               <Sobre content={sobre.content} />
             </Sheet>
           )}
