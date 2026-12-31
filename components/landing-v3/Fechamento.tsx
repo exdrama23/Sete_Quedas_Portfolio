@@ -17,9 +17,14 @@ export function Passos() {
   return (
     <div className="mx-auto max-w-[1180px] px-5 pb-28 pt-20 md:pt-28">
       <h2 data-v3="title" className={title}>Três passos, e é só gingar.</h2>
-      <ol className="mt-10 grid gap-4">
+      {/* Cada passo para no topo e o seguinte sobe por cima. Com "reduzir movimento", lista normal. */}
+      <ol className="mt-10 grid gap-4 motion-safe:gap-[35svh]">
         {STEPS.map((step, i) => (
-          <li key={step.title} data-v3="rise" className={`grid min-h-52 grid-cols-[auto_1fr] items-center gap-7 rounded-[28px] px-7 py-8 ${step.className}`}>
+          <li
+            key={step.title}
+            // a margem iguala as bases, para a pilha sair junta
+            style={{ top: 96 + i * 20, marginBottom: (STEPS.length - 1 - i) * 20 }}
+            className={`grid min-h-52 shadow-[0_-12px_32px_rgba(0,0,0,0.18)] motion-safe:sticky motion-safe:min-h-72 grid-cols-[auto_1fr] items-center gap-7 rounded-[28px] px-7 py-8 ${step.className}`}>
             <b className="font-display text-[clamp(4rem,10vw,8rem)] leading-none">{i + 1}</b>
             <div>
               <h3 className="mb-2 font-display text-2xl md:text-4xl">{step.title}</h3>
