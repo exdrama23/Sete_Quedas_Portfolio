@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import { Inter, Playfair_Display } from "next/font/google"
 import { AuthProvider } from "@/components/providers/AuthProvider"
 import SeteQuedasPreloader from "@/components/ui/sete-quedas-preloader"
+import SoundtrackPlayer from "@/components/ui/soundtrack-player"
 import "./globals.css"
 
 const inter = Inter({
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="font-sans antialiased">
         <SeteQuedasPreloader />
         <AuthProvider>{children}</AuthProvider>
+        <SoundtrackPlayer />
       </body>
     </html>
   )

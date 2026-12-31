@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation"
 
 import { CapoeiraFigures } from "@/components/ui/capoeira-figures"
 import SeteQuedasLogo from "@/components/ui/sete-quedas-logo"
+import { SOUNDTRACK } from "@/lib/soundtrack"
 
 // Sinal para a abertura em vídeo: só toca depois que o carregamento termina.
 let loaderDone = false
@@ -285,6 +286,18 @@ const AMR_CSS = `
 .amr-fly { transition: transform 0.8s cubic-bezier(0.4, 0, 0.7, 0.4), opacity 0.5s ease 0.2s; }
 .amr-root[data-phase="lift"] .amr-fly { transform: translate(var(--fx), var(--fy)) rotate(var(--fr)); opacity: 0; }
 .amr-word .amr-hit { fill: none; stroke: transparent; }
+
+.amr-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  margin: 0;
+  padding: 0 16px;
+  text-align: center;
+  font: italic 13px var(--amr-serif);
+  pointer-events: none;
+}
 
 .amr-sr {
   position: absolute;
@@ -717,6 +730,8 @@ function Poster() {
           </filter>
           <rect width="100%" height="100%" filter={"url(#" + uid + "-grain)"} />
         </svg>
+
+        {SOUNDTRACK.length > 0 && <p className="amr-hint">Clique na tela para liberar a trilha sonora</p>}
 
         <span className="amr-sr" aria-live="polite">
           {loading ? "" : "Site carregado"}

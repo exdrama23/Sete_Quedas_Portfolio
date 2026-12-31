@@ -1,0 +1,260 @@
+"use client"
+
+import { useCallback, useEffect, useRef, useState } from "react"
+import { Music2, Pause, Play, RotateCcw, RotateCw, SkipBack, SkipForward, Volume2, X } from "lucide-react"
+
+import { SOUNDTRACK } from "@/lib/soundtrack"
+
+// iOS só libera áudio em touchend/pointerup; o listener sai assim que o play der certo.
+const UNLOCK_EVENTS = ["pointerdown", "pointerup", "touchend", "keydown"] as const
+
+const BALL = 56
+
+const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`
+
+const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
+const control = `grid size-11 flex-none place-items-center rounded-full text-amber-100 transition-colors hover:bg-white/10 hover:text-amber-400 ${focus}`
+const range = `h-11 min-w-0 cursor-pointer accent-amber-500 ${focus}`
+
+export default function SoundtrackPlayer() {
+  return SOUNDTRACK.length ? <Player /> : null
+}
+
+function Player() {
+  const audioRef = useRef<HTMLAudioElement>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const ballRef = useRef<HTMLButtonElement>(null)
+  const [index, setIndex] = useState(0)
+  const [unlocked, setUnlocked] = useState(false)
+  const [playing, setPlaying] = useState(false)
+  const [open, setOpen] = useState(false)
+  const [time, setTime] = useState(0)
+  const [duration, setDuration] = useState(0)
+  const [volume, setVolume] = useState(0.6)
+  // quanto a bola precisa subir para não cobrir a corda do rodapé
+  const [lift, setLift] = useState(0)
+  const track = SOUNDTRACK[index]
+
+  const play = useCallback(() => audioRef.current?.play().catch(() => {}), [])
+
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.volume = volume
+  }, [volume])
+
+  useEffect(() => {
+    const remove = () => UNLOCK_EVENTS.forEach((e) => window.removeEventListener(e, unlock, true))
+    let done = false
+    function unlock() {
+      audioRef.current?.play().then(
+        () => {
+          if (done) return
+          done = true
+          remove()
+          setUnlocked(true)
+        },
+        () => {},
+      )
+    }
+    UNLOCK_EVENTS.forEach((e) => window.addEventListener(e, unlock, true))
+    return remove
+  }, [])
+
+  useEffect(() => {
+    let raf = 0
+    const measure = () => {
+      raf = 0
+      let next = 0
+      const rope = document.querySelector(".ppd-handle")?.getBoundingClientRect()
+      // 96 = topo da bola na posição de descanso
+      if (rope && rope.top < window.innerHeight && rope.bottom > window.innerHeight - 96) {
+        next = Math.round(window.innerHeight - rope.top + 8)
+      }
+      setLift(next)
+    }
+    const schedule = () => {
+      raf ||= requestAnimationFrame(measure)
+    }
+    schedule()
+    // o rodapé pode montar depois da navegação
+    const timer = window.setInterval(schedule, 1000)
+    window.addEventListener("scroll", schedule, { passive: true })
+    window.addEventListener("resize", schedule)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.clearInterval(timer)
+      window.removeEventListener("scroll", schedule)
+      window.removeEventListener("resize", schedule)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!open) return
+    const outside = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return
+      setOpen(false)
+      ballRef.current?.focus()
+    }
+    document.addEventListener("pointerdown", outside)
+    document.addEventListener("keydown", escape)
+    return () => {
+      document.removeEventListener("pointerdown", outside)
+      document.removeEventListener("keydown", escape)
+    }
+  }, [open])
+
+  const go = (step: number) => {
+    const el = audioRef.current
+    if (!el) return
+    const next = (index + step + SOUNDTRACK.length) % SOUNDTRACK.length
+    setIndex(next)
+    setTime(0)
+    setDuration(0)
+    el.src = SOUNDTRACK[next].audio
+    play()
+  }
+
+  const seek = (value: number) => {
+    const el = audioRef.current
+    if (!el || !duration) return
+    el.currentTime = Math.min(duration, Math.max(0, value))
+    setTime(el.currentTime)
+  }
+
+  const close = () => {
+    setOpen(false)
+    ballRef.current?.focus()
+  }
+
+  return (
+    <div
+      ref={rootRef}
+      style={{ "--lift": `${lift}px` } as React.CSSProperties}
+      // durante a abertura em vídeo: acima dela e do botão "Pular animação"
+      className="fixed right-3 bottom-[max(var(--base),var(--lift))] z-[45] [--base:calc(1.25rem+env(safe-area-inset-bottom))] [--w:calc(100vw-1.5rem)] motion-safe:[body:has(video[data-intro])_&]:z-[255] motion-safe:[body:has(video[data-intro])_&]:[--base:4.5rem] sm:right-5 sm:[--w:26rem]"
+    >
+      {/* o src só muda por código, em go() */}
+      <audio
+        ref={audioRef}
+        src={SOUNDTRACK[0].audio}
+        preload="none"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => go(1)}
+        onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+        onDurationChange={(e) => setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)}
+      />
+
+      <div
+        id="trilha-painel"
+        role="group"
+        aria-label="Controles da trilha sonora"
+        inert={!open}
+        className={`absolute bottom-0 right-0 w-(--w) rounded-[2rem] border border-amber-500/30 bg-black py-2 pl-[4.5rem] pr-2 text-amber-50 shadow-2xl shadow-black/60 transition-[clip-path,visibility] duration-500 ease-out motion-reduce:transition-none ${
+          open ? "visible delay-150 [clip-path:inset(0_0_0_0_round_2rem)]" : "invisible [clip-path:inset(0_100%_0_0_round_2rem)]"
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          <p className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold">{track.title}</span>
+            {track.artist && <span className="block truncate text-xs text-amber-200/60">{track.artist}</span>}
+          </p>
+          <button type="button" onClick={close} aria-label="Fechar controles da trilha" className={control}>
+            <X className="size-5" />
+          </button>
+        </div>
+        <div className="flex items-center justify-between">
+          <button type="button" onClick={() => go(-1)} aria-label="Música anterior" className={control}>
+            <SkipBack className="size-5" />
+          </button>
+          <button type="button" onClick={() => seek(time - 10)} aria-label="Voltar 10 segundos" className={control}>
+            <RotateCcw className="size-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => (playing ? audioRef.current?.pause() : play())}
+            aria-label={playing ? "Pausar" : "Tocar"}
+            className={`grid size-11 flex-none place-items-center rounded-full bg-amber-500 text-stone-950 transition-colors hover:bg-amber-400 ${focus}`}
+          >
+            {playing ? <Pause className="size-5 fill-current" /> : <Play className="size-5 translate-x-0.5 fill-current" />}
+          </button>
+          <button type="button" onClick={() => seek(time + 10)} aria-label="Avançar 10 segundos" className={control}>
+            <RotateCw className="size-5" />
+          </button>
+          <button type="button" onClick={() => go(1)} aria-label="Próxima música" className={control}>
+            <SkipForward className="size-5" />
+          </button>
+        </div>
+        <div className="flex items-center gap-2 text-[11px] tabular-nums text-amber-200/60">
+          <span>{fmt(time)}</span>
+          <input
+            type="range"
+            min={0}
+            max={duration || 1}
+            step="any"
+            value={Math.min(time, duration || 1)}
+            onChange={(e) => seek(Number(e.target.value))}
+            aria-label="Progresso da música"
+            aria-valuetext={`${fmt(time)} de ${fmt(duration)}`}
+            className={`${range} flex-1`}
+          />
+          <span>{fmt(duration)}</span>
+        </div>
+        <label className="flex items-center gap-2 pr-2 text-amber-200/60">
+          <Volume2 className="size-4 flex-none" aria-hidden="true" />
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={volume}
+            onChange={(e) => setVolume(Number(e.target.value))}
+            aria-label="Volume"
+            className={`${range} flex-1`}
+          />
+        </label>
+      </div>
+
+      {!unlocked && !open && (
+        <p
+          role="status"
+          className="pointer-events-none absolute right-[4.25rem] top-1/2 flex -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-amber-500/40 bg-black/90 px-4 py-2 text-sm font-semibold text-amber-100 shadow-xl shadow-black/50"
+        >
+          <span aria-hidden="true" className="flex h-3 items-end gap-0.5">
+            {[0, 200, 400].map((delay) => (
+              <span key={delay} style={{ animationDelay: `${delay}ms` }} className="h-full w-0.5 rounded-full bg-amber-400 motion-safe:animate-pulse" />
+            ))}
+          </span>
+          Toque para ouvir a trilha
+        </p>
+      )}
+
+      <button
+        ref={ballRef}
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-label={open ? "Recolher a trilha sonora" : "Abrir a trilha sonora"}
+        aria-expanded={open}
+        aria-controls="trilha-painel"
+        style={{ width: BALL, height: BALL, right: open ? `calc(var(--w) - ${BALL + 8}px)` : 0 }}
+        className={`relative block rounded-full bg-black shadow-xl shadow-black/60 ring-1 ring-amber-500/50 transition-[right,margin] duration-500 ease-out motion-reduce:transition-none ${open ? "mb-2" : ""} ${focus}`}
+      >
+        {!unlocked && <span aria-hidden="true" className="absolute inset-0 rounded-full border border-amber-400 motion-safe:animate-ping" />}
+        <span
+          aria-hidden="true"
+          style={{ animationPlayState: playing ? "running" : "paused" }}
+          className="absolute inset-1 grid animate-spin place-items-center overflow-hidden rounded-full border border-white/10 [animation-duration:6s] motion-reduce:animate-none"
+        >
+          {track.image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={track.image} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <Music2 className="size-6 text-amber-400" />
+          )}
+        </span>
+      </button>
+    </div>
+  )
+}
