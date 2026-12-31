@@ -1,10 +1,10 @@
 /* CSS do modelo, todo escopado em .contato-form-root. */
 .contato-form-root,.contato-form-root *{box-sizing:border-box}
-.contato-form-root{margin:0;border-radius:inherit;isolation:isolate;line-height:normal;font-family:var(--font-inter),Arial,sans-serif;color:white;background:#fff}
+.contato-form-root{margin:0;border-radius:inherit;isolation:isolate;line-height:normal;font-family:var(--font-inter),Arial,sans-serif;color:white;background:#0c0a09}
 .contato-form-root button,.contato-form-root input,.contato-form-root textarea{font:inherit}
 .contato-form-root button,.contato-form-root a,.contato-form-root input,.contato-form-root textarea{-webkit-tap-highlight-color:transparent}
 .contato-form-root button{cursor:pointer}
-.contato-form-root .contact-section{padding:128px 32px 96px;border-radius:inherit;background:white;min-height:969.96875px}
+.contato-form-root .contact-section{padding:128px 32px 96px;border-radius:inherit;background:#0c0a09;min-height:969.96875px}
 .contato-form-root .contact-card{max-width:1440px;margin:0 auto;display:flex;gap:8px;border-radius:24px;background:#0d3a29;min-height:745.96875px}
 .contato-form-root .art-column{padding:16px;flex:1;min-width:0}
 .contato-form-root figure{margin:0;height:100%;border-radius:16px;overflow:hidden}
