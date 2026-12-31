@@ -12,7 +12,7 @@ import Hero from "@/components/landing-v3/Hero"
 import Sobre from "@/components/landing-v3/Sobre"
 import Eventos from "@/components/landing-v3/Eventos"
 import Depoimentos from "@/components/landing-v3/Depoimentos"
-import Contato from "@/components/landing-v3/Contato"
+import ContatoForm from "@/components/landing-v3/contato-form/App"
 import LandingMotion from "@/components/landing-v3/LandingMotion"
 import { readPublicLanding } from "@/lib/landing"
 import type { LandingSectionKey } from "@/lib/landing-sections"
@@ -76,8 +76,8 @@ export default async function Home() {
             <Passos />
           </Sheet>
           {contato && (
-            <Sheet className="overflow-hidden bg-stone-50">
-              <Contato content={contato.content} />
+            <Sheet className="bg-white">
+              <ContatoForm />
             </Sheet>
           )}
           <Sheet className="bg-stone-200 text-stone-900">

@@ -1,0 +1,77 @@
+/* CSS do modelo, todo escopado em .contato-form-root. */
+.contato-form-root,.contato-form-root *{box-sizing:border-box}
+.contato-form-root{margin:0;border-radius:inherit;isolation:isolate;line-height:normal;font-family:var(--font-inter),Arial,sans-serif;color:white;background:#fff}
+.contato-form-root button,.contato-form-root input,.contato-form-root textarea{font:inherit}
+.contato-form-root button,.contato-form-root a,.contato-form-root input,.contato-form-root textarea{-webkit-tap-highlight-color:transparent}
+.contato-form-root button{cursor:pointer}
+.contato-form-root .contact-section{padding:128px 32px 96px;border-radius:inherit;background:white;min-height:969.96875px}
+.contato-form-root .contact-card{max-width:1440px;margin:0 auto;display:flex;gap:8px;border-radius:24px;background:#0d3a29;min-height:745.96875px}
+.contato-form-root .art-column{padding:16px;flex:1;min-width:0}
+.contato-form-root figure{margin:0;height:100%;border-radius:16px;overflow:hidden}
+.contato-form-root figure img{display:block;width:100%;height:100%;object-fit:cover}
+.contato-form-root .form-column{flex:1;min-width:0;padding:32px;display:flex;flex-direction:column;gap:8px}
+.contato-form-root h2{font:800 48px/.9 var(--font-inter),Arial,sans-serif;letter-spacing:-.48px;margin:0 0 8px}
+.contato-form-root .intro{padding:0 48px 32px 0}
+.contato-form-root .intro p{font-size:22px;line-height:1.45;margin:0}
+.contato-form-root .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.contato-form-root .wide{grid-column:1/-1}
+.contato-form-root .field-wrap{min-width:0}
+.contato-form-root .field{height:61px;border:2px solid transparent;border-radius:12px;background:#fff;position:relative;color:#08251a;transition:all .15s cubic-bezier(.4,0,.2,1)}
+.contato-form-root .field:has(input:focus-visible),.contato-form-root .field:has(textarea:focus-visible){outline:2px solid #91dbda}
+.contato-form-root .field label{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-weight:500;font-size:16px;line-height:1.3;color:#717863;pointer-events:none;transition:all .2s}
+.contato-form-root .field input,.contato-form-root .field textarea{position:absolute;inset:0;width:100%;height:100%;border:0;outline:0;background:transparent;color:#08251a;font-weight:500;font-size:16px;line-height:1.3;padding:22px 16px 8px}
+.contato-form-root .field input::placeholder{color:#717863;opacity:0;transition:opacity .2s}
+.contato-form-root .field:focus-within input::placeholder{opacity:1}
+.contato-form-root .field.raised label,.contato-form-root .field:focus-within label{font-size:10px;line-height:1;top:9px;transform:none;font-weight:400}
+.contato-form-root .message-wrap{margin-top:8px}
+.contato-form-root .field.message{height:83px}
+.contato-form-root .field.message label{top:16px;transform:none}
+.contato-form-root .field.message.raised label,.contato-form-root .field.message:focus-within label{top:9px}
+.contato-form-root .field textarea{resize:none;padding-top:30px}
+.contato-form-root .error{display:block;font-size:10px;line-height:10px;margin-top:4px;padding:0 16px;color:#c80808}
+.contato-form-root .invalid{border-color:#c80808}
+.contato-form-root .invalid label{color:#f13030}
+.contato-form-root .country{position:relative}
+.contato-form-root .country-field input,.contato-form-root .country-field .toggle{opacity:0;transition:opacity .2s}
+.contato-form-root .country-field.raised input,.contato-form-root .country-field.raised .toggle{opacity:1}
+.contato-form-root .country-field input{padding-right:46px}
+.contato-form-root .toggle{position:absolute;right:16px;bottom:9px;background:none;border:0;padding:0;color:#717863;height:20px}
+.contato-form-root .country-menu{position:absolute;top:calc(100% + 16px);left:0;width:100%;max-height:320px;overflow:auto;background:white;color:#08251a;border:2px solid #d8e4cb;border-radius:12px;z-index:20;box-shadow:0 4px 6px -1px #0000001a,0 2px 4px -2px #0000001a}
+.contato-form-root .country-menu [role=option],.contato-form-root .no-results{height:40px;display:flex;align-items:center;padding:0 16px;cursor:pointer;font-size:16px}
+.contato-form-root .country-menu [aria-selected=true]{background:#d8e4cb}
+.contato-form-root .actions{padding-top:40px}
+.contato-form-root .submit{height:56px;border-radius:20px;background:#abff44;color:#08251a;border:1px solid #92ec41;padding:0 24px;font-size:20px;font-weight:500;line-height:1.3;letter-spacing:.4px;transition:all .15s cubic-bezier(.4,0,.2,1)}
+.contato-form-root .submit:hover{transform:translate(2px,-2px);box-shadow:-2px 2px 0 #92ec41}
+.contato-form-root .submit:active{transform:none;box-shadow:none;background:#92ec41}
+.contato-form-root .submit:focus-visible{outline:2px solid #91dbda;outline-offset:2px}
+.contato-form-root .privacy{font-size:12px;line-height:20px;margin:8px 0 8px;max-width:527.33px;min-height:40px}
+.contato-form-root .privacy a{color:inherit;text-decoration:underline}
+.contato-form-root .notice{font-size:14px;line-height:20px}
+.contato-form-root .notice button{border:0;background:none;color:#abff44;text-decoration:underline}
+@media(max-width:1023px){
+.contato-form-root .contact-section{padding:80px 8px 40px;min-height:0;border-radius:inherit}
+.contato-form-root .contact-card{flex-direction:column;min-height:0;border-radius:12px}
+.contato-form-root .art-column{padding:8px;flex:none}
+.contato-form-root figure{aspect-ratio:1;height:auto;border-radius:8px}
+.contato-form-root .form-column{padding:24px;flex:none}
+.contato-form-root h2{font-size:36px;letter-spacing:-.36px}
+.contato-form-root .intro{padding:0 0 24px}
+.contato-form-root .intro p{font-size:18px;line-height:1.45}
+.contato-form-root .fields{grid-template-columns:1fr}
+.contato-form-root .wide{grid-column:auto}
+.contato-form-root .field label,.contato-form-root .field input,.contato-form-root .field textarea{font-size:14px}
+.contato-form-root .submit{height:40px;border-radius:12px;padding:0 16px;font-size:14px;letter-spacing:.32px}
+.contato-form-root .privacy{max-width:100%}
+}
+.contato-form-root{-webkit-font-smoothing:antialiased}
+@media(max-width:767px){
+.contato-form-root .field label,.contato-form-root .field input,.contato-form-root .field textarea{font-size:12px}
+.contato-form-root .field.raised label,.contato-form-root .field:focus-within label{font-size:10px}
+.contato-form-root .submit{font-size:16px}
+.contato-form-root .privacy{min-height:80px}
+}
+/* mapa no lugar da imagem; margens que o preflight do Tailwind zera */
+.contato-form-root figure{position:relative}
+.contato-form-root iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.contato-form-root figcaption{position:absolute;left:8px;right:8px;bottom:88px;width:fit-content;border-radius:8px;background:#fff;color:#08251a;padding:6px 10px;font-size:12px}
+.contato-form-root .notice{margin:14px 0}
