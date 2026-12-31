@@ -1,42 +1,31 @@
 "use client"
 
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 
 import { optimizedImage } from "@/lib/image"
-
-// Grade baseada em "Masonry Grid with Scroll Animation" (21st.dev, @ravikatiyar162).
+import { distribute, masonryColumns, subscribeResize, useImageRatios } from "@/lib/use-image-ratios"
 
 const BATCH = 20
-const RATIOS = ["aspect-[3/4]", "aspect-square", "aspect-[4/5]", "aspect-[4/3]", "aspect-[2/3]"]
-const QUERIES = ["(min-width: 1024px)", "(min-width: 768px)"]
 
 const CSS = `
 @keyframes landing-photo-in {
-  from { opacity: 0; transform: translateY(48px) scale(.9) rotate(var(--tilt)); }
+  from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .landing-photo {
     animation: landing-photo-in linear both;
     animation-timeline: view();
-    animation-range: entry 0% entry 80%;
+    animation-range: entry 0% entry 40%;
   }
 }
 `
 
-function subscribe(onChange: () => void) {
-  const lists = QUERIES.map((query) => window.matchMedia(query))
-  lists.forEach((list) => list.addEventListener("change", onChange))
-  return () => lists.forEach((list) => list.removeEventListener("change", onChange))
-}
-
-const readColumns = () => (window.matchMedia(QUERIES[0]).matches ? 4 : window.matchMedia(QUERIES[1]).matches ? 3 : 2)
-
 export default function LandingGalleryGrid({ images }: { images: { id: string; url: string; alt: string }[] }) {
   const [count, setCount] = useState(BATCH)
   const sentinel = useRef<HTMLDivElement>(null)
-  const columns = useSyncExternalStore(subscribe, readColumns, () => 2)
+  const columns = useSyncExternalStore(subscribeResize, () => masonryColumns(window.innerWidth), () => 2)
   const done = count >= images.length
 
   // Recriado a cada lote: se o fim continuar à vista, o próximo lote é carregado.
@@ -54,41 +43,36 @@ export default function LandingGalleryGrid({ images }: { images: { id: string; u
   }, [count])
 
   const visible = images.slice(0, count)
+  const { ratio } = useImageRatios(visible.map((image) => image.url))
 
   return (
     // overflow-x-clip, não hidden: hidden viraria o "scroller" da animação view().
-    <section id="galeria-destaque" className="overflow-x-clip bg-stone-50 px-4 py-24 text-stone-900 sm:px-6 md:py-28">
+    <section id="galeria-destaque" className="overflow-x-clip bg-[#09090B] py-16 text-[#fdf6e3] md:py-24">
       <style>{CSS}</style>
-      <h2 className="text-center font-serif text-5xl font-medium tracking-tight md:text-7xl">Galeria</h2>
+      <h2 className="px-4 text-center font-serif text-5xl font-medium tracking-tight md:text-7xl">Galeria</h2>
 
-      <div className="mx-auto mt-12 flex max-w-6xl items-start gap-3 md:gap-4">
-        {Array.from({ length: columns }, (_, column) => (
-          <div key={column} className="flex min-w-0 flex-1 flex-col gap-3 md:gap-4">
-            {visible.map((image, index) =>
-              index % columns === column ? (
-                <div
-                  key={image.id}
-                  className={`landing-photo overflow-hidden rounded-md bg-stone-200 ${RATIOS[(index * 3) % RATIOS.length]}`}
-                  style={{ "--tilt": column < columns / 2 ? "-4deg" : "4deg" } as CSSProperties}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={optimizedImage(image.url, 640)}
-                    alt={image.alt || "Foto da galeria Sete Quedas"}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-              ) : null,
-            )}
+      <div className="mt-10 flex items-start gap-1 px-1">
+        {distribute(visible, columns, (image) => 1 / ratio(image.url)).map((column, i) => (
+          <div key={i} className="flex min-w-0 flex-1 flex-col gap-1">
+            {column.map((image) => (
+              <div key={image.id} className="landing-photo overflow-hidden bg-[#141416]" style={{ aspectRatio: ratio(image.url) }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={optimizedImage(image.url, 640)}
+                  alt={image.alt || "Foto da galeria Sete Quedas"}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            ))}
           </div>
         ))}
       </div>
 
       {done ? (
         <p className="mt-12 text-center">
-          <Link href="/galeria" className="border-b-2 border-amber-600 pb-1 font-semibold transition-colors hover:text-amber-800">
+          <Link href="/galeria" className="border-b-2 border-[#E0A800] pb-1 font-semibold transition-colors hover:text-[#E0A800]">
             Ver a galeria completa
           </Link>
         </p>

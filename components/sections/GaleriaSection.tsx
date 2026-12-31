@@ -1,251 +1,345 @@
-"use client";
+"use client"
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react"
+import { ArrowDownWideNarrow, ArrowUp, ListFilter } from "lucide-react"
 
-import InteractiveImageBentoGallery from "@/components/ui/bento-gallery";
-import type { GalleryFolderDTO } from "@/lib/gallery-types";
-import { useGalleryFolders } from "@/lib/use-site-content";
-
-const CUBIC_BEZIER = [0.22, 1, 0.36, 1] as const;
-
-const SPAN_CYCLE = [
-  "col-span-2 row-span-2 md:col-span-2 md:row-span-2",
-  "md:col-span-1 md:row-span-1",
-  "md:col-span-1 md:row-span-1",
-  "md:col-span-1 md:row-span-2",
-  "md:col-span-1 md:row-span-1",
-  "col-span-2 md:col-span-2 md:row-span-1",
-] as const;
+import GalleryLightbox, { type LightboxPhoto } from "@/components/ui/gallery-lightbox"
+import type { GalleryFolderDTO } from "@/lib/gallery-types"
+import { optimizedImage } from "@/lib/image"
+import { distribute, masonryColumns, subscribeResize, useImageRatios } from "@/lib/use-image-ratios"
+import { useGalleryFolders } from "@/lib/use-site-content"
 
 const VIEWS = [
   { id: "vertical", label: "Vertical" },
   { id: "horizontal", label: "Horizontal" },
   { id: "pastas", label: "Pastas" },
   { id: "data", label: "Data" },
-] as const;
+] as const
 
-type View = (typeof VIEWS)[number]["id"];
+type View = (typeof VIEWS)[number]["id"]
 
-const MONTH_FORMAT = new Intl.DateTimeFormat("pt-BR", {
-  month: "long",
-  year: "numeric",
-  timeZone: "America/Maceio",
-});
+const day = (date: string) => new Date(date).toLocaleDateString("pt-BR", { timeZone: "America/Maceio" })
+const month = (date: string) => new Date(date).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "America/Maceio" })
+
+// --top: navegação do site + barra de vistas. --rope: folga para a corda do rodapé.
+const CSS = `
+.gq{--amber:#E0A800;--rope:44px;--bar:62px;--top:calc(var(--nav) + var(--bar))}
+.gq-tile{position:relative;display:block;flex:none;overflow:hidden;background:#141416;opacity:0;transform:translateY(16px);transition:opacity .3s ease,transform .3s ease}
+.gq-tile[data-in]{opacity:1;transform:none}
+.gq-tile:focus-visible{outline:2px solid var(--amber);outline-offset:-2px}
+.gq-tile img{width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
+.gq-cap{position:absolute;inset:auto 0 0 0;padding:12px;text-align:left;background:linear-gradient(to top,rgba(0,0,0,.75),transparent);transform:translateY(100%);opacity:0;transition:transform .3s,opacity .3s}
+@media(hover:hover){.gq-tile:hover img{transform:scale(1.05)}.gq-tile:hover .gq-cap{transform:none;opacity:1}}
+.gq-row{display:flex;gap:4px;height:var(--rowh)}
+.gq-row .gq-tile{height:100%;width:calc(var(--rowh) * var(--ratio));transform:none}
+.gq-stage{position:sticky;top:var(--top);height:var(--stage);overflow:hidden;padding:4px 0}
+.gq-strip{overflow-x:auto;height:var(--stage);scroll-snap-type:x proximity;scroll-padding:0 4px;scrollbar-color:var(--amber) transparent}
+.gq-strip .gq-tile{scroll-snap-align:start}
+.gq-rows{display:flex;flex-direction:column;gap:4px;width:max-content;padding:0 4px}
+@media(prefers-reduced-motion:reduce){.gq *{transition-duration:.01ms!important}}
+`
 
 // testFolders: só para a rota temporária /teste-galeria.
 export default function GaleriaSection({ testFolders }: { testFolders?: GalleryFolderDTO[] } = {}) {
-  const fetched = useGalleryFolders();
-  const folders = testFolders ?? fetched.folders;
-  const error = testFolders ? false : fetched.error;
-  const galleryItems = useMemo(
+  const fetched = useGalleryFolders()
+  const folders = testFolders ?? fetched.folders
+  const error = testFolders ? false : fetched.error
+  const width = useSyncExternalStore(subscribeResize, () => window.innerWidth, () => 0)
+  const nav = useSyncExternalStore(subscribeResize, () => document.querySelector("nav")?.offsetHeight ?? 72, () => 72)
+  const mobile = width < 768
+
+  const [chosenView, setView] = useState<View | null>(null)
+  const [folder, setFolder] = useState<string | null>(null)
+  const [newest, setNewest] = useState(true)
+  const [menu, setMenu] = useState<"filtro" | "ordem" | null>(null)
+  const [open, setOpen] = useState<number | null>(null)
+  const [overflow, setOverflow] = useState(0)
+  const [when, setWhen] = useState("")
+  const [scrolled, setScrolled] = useState(false)
+  // sem escolha do usuário: horizontal no celular, vertical no desktop
+  const view = chosenView ?? (mobile ? "horizontal" : "vertical")
+
+  const all = useMemo(
     () =>
       (folders ?? [])
-        .flatMap((folder) =>
-          folder.images.map((image) => ({ ...image, category: folder.name })),
-        )
-        .map((g, i) => ({
-          id: g.id,
-          title: g.alt,
-          desc: `${g.category} • Sete Quedas`,
-          url: g.url,
-          createdAt: g.createdAt,
-          span: SPAN_CYCLE[i % SPAN_CYCLE.length],
-          category: g.category,
-        })),
+        .flatMap((f) => f.images.map((image) => ({ ...image, folder: f.name })))
+        .map((image, i) => ({ ...image, title: image.alt || `Foto ${i + 1}` })),
     [folders],
-  );
-  const emptyMessage = error
-    ? "Não foi possível carregar a galeria. Tente novamente."
-    : folders && galleryItems.length === 0
-      ? "Nenhuma foto publicada ainda."
-      : null;
+  )
+  const photos = useMemo(
+    () =>
+      all
+        .filter((p) => !folder || p.folder === folder)
+        .sort((a, b) => (newest ? b.createdAt.localeCompare(a.createdAt) : a.createdAt.localeCompare(b.createdAt))),
+    [all, folder, newest],
+  )
+  const banner = all.find((p) => p.id === fetched.bannerId)
+  const { ready, ratio } = useImageRatios(useMemo(() => all.map((p) => p.url), [all]))
 
-  const [isMobile, setIsMobile] = useState(false);
+  const root = useRef<HTMLElement>(null)
+  const pin = useRef<HTMLDivElement>(null)
+  const track = useRef<HTMLDivElement>(null)
+  const pinned = view === "vertical" && ready && photos.length > 0
+
+  // vertical: 1px de rolagem da página = 1px de deslocamento lateral
   useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth < 768);
-    checkMobile();
-    window.addEventListener("resize", checkMobile);
-    return () => window.removeEventListener("resize", checkMobile);
-  }, []);
-
-  // Sem escolha do usuário: horizontal no celular, vertical no desktop.
-  const [chosenView, setView] = useState<View | null>(null);
-  const view = chosenView ?? (isMobile ? "horizontal" : "vertical");
-  const groups = useMemo(() => {
-    if (view === "horizontal") return [{ title: "", items: galleryItems }];
-    const sorted =
-      view === "data"
-        ? [...galleryItems].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        : galleryItems;
-    const byTitle = new Map<string, typeof galleryItems>();
-    for (const item of sorted) {
-      const title =
-        view === "data" ? MONTH_FORMAT.format(new Date(item.createdAt)) : item.category;
-      byTitle.set(title, [...(byTitle.get(title) ?? []), item]);
-    }
-    return Array.from(byTitle, ([title, items]) => ({ title, items }));
-  }, [view, galleryItems]);
-  const isStickyScroll = view === "vertical";
-
-  const horizontalRef = useRef<HTMLDivElement>(null);
-  const galleryRef = useRef<HTMLDivElement>(null);
-
-  const [galleryOverflow, setGalleryOverflow] = useState(0);
-
-  useEffect(() => {
-    const calculateOverflow = () => {
-      if (!galleryRef.current) return;
-      const galleryWidth = galleryRef.current.scrollWidth;
-      const viewportWidth = window.innerWidth;
-      const overflow = Math.max(0, galleryWidth - viewportWidth + 48);
-      setGalleryOverflow(overflow);
-    };
-
-    calculateOverflow();
-    const resizeObserver = new ResizeObserver(() => calculateOverflow());
-    if (galleryRef.current) resizeObserver.observe(galleryRef.current);
-    window.addEventListener("resize", calculateOverflow);
-
+    const node = track.current
+    if (!pinned || !node) return
+    const measure = () => setOverflow(Math.max(0, node.scrollWidth - window.innerWidth))
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    window.addEventListener("resize", measure)
     return () => {
-      resizeObserver.disconnect();
-      window.removeEventListener("resize", calculateOverflow);
-    };
-  }, [galleryItems, view]);
+      observer.disconnect()
+      window.removeEventListener("resize", measure)
+    }
+  }, [pinned, photos])
 
-  const { scrollYProgress } = useScroll({
-    target: horizontalRef,
-    offset: ["start start", "end end"],
-  });
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 500)
+      const box = pin.current
+      const node = track.current
+      const stage = node?.parentElement
+      if (!box || !node || !stage) return
+      const top = parseFloat(getComputedStyle(stage).top) || 0
+      const max = Math.max(0, node.scrollWidth - window.innerWidth)
+      node.style.transform = `translateX(${-Math.min(max, Math.max(0, top - box.getBoundingClientRect().top))}px)`
+    }
+    onScroll()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => window.removeEventListener("scroll", onScroll)
+  }, [pinned, overflow, photos])
 
-  const rawX = useTransform(scrollYProgress, [0, 1], [0, -galleryOverflow]);
+  // entrada das fotos e intervalo de datas do que está na tela
+  useEffect(() => {
+    const seen = new Set<HTMLElement>()
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const tile = entry.target as HTMLElement
+        if (entry.isIntersecting) {
+          tile.dataset.in = ""
+          seen.add(tile)
+        } else seen.delete(tile)
+      }
+      const dates = [...seen].map((t) => t.dataset.date!).sort()
+      if (!dates.length) return
+      const first = month(dates[0])
+      const last = month(dates[dates.length - 1])
+      setWhen(first === last ? first : `${first} - ${last}`)
+    })
+    root.current?.querySelectorAll(".gq-tile").forEach((tile) => observer.observe(tile))
+    return () => observer.disconnect()
+  }, [view, photos, ready, width])
 
-  const x = isMobile ? 0 : rawX;
+  useEffect(() => {
+    if (!menu) return
+    const close = (e: MouseEvent) => {
+      if (!(e.target as Element).closest("[data-menu]")) setMenu(null)
+    }
+    window.addEventListener("click", close)
+    return () => window.removeEventListener("click", close)
+  }, [menu])
+
+  const tile = (photo: LightboxPhoto, style: CSSProperties) => (
+    <button
+      key={photo.id}
+      type="button"
+      className="gq-tile"
+      style={style}
+      data-date={photo.createdAt}
+      aria-label={`Abrir ${photo.title}`}
+      onClick={() => setOpen(photos.findIndex((p) => p.id === photo.id))}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={optimizedImage(photo.url, 900)} alt={photo.title} loading="lazy" decoding="async" draggable={false} />
+      <span className="gq-cap">
+        <b className="block truncate font-display text-[15px] font-semibold">{photo.title}</b>
+        <small className="text-xs opacity-80">
+          {photo.folder} • {day(photo.createdAt)}
+        </small>
+      </span>
+    </button>
+  )
+
+  const rows = (count: number) => (
+    <>
+      {distribute(photos, count, (p) => ratio(p.url)).map((row, i) => (
+        <div key={i} className="gq-row">
+          {row.map((p) => tile(p, { "--ratio": ratio(p.url) } as CSSProperties))}
+        </div>
+      ))}
+    </>
+  )
+
+  const stageVars = (stage: string, count: number, padding: number) =>
+    ({ "--stage": stage, "--rowh": `calc((var(--stage) - ${padding + (count - 1) * 4}px) / ${count})` }) as CSSProperties
+
+  const groups = () => {
+    const map = new Map<string, typeof photos>()
+    for (const photo of photos) {
+      const key = view === "pastas" ? photo.folder : month(photo.createdAt)
+      map.set(key, [...(map.get(key) ?? []), photo])
+    }
+    return [...map]
+  }
+
+  const message = error
+    ? "Não foi possível carregar a galeria. Tente novamente."
+    : folders && all.length === 0
+      ? "Nenhuma foto publicada ainda."
+      : !folders || !ready
+        ? "Carregando fotos..."
+        : null
+
+  const dates = photos.map((p) => p.createdAt).sort()
+  const horizontalRows = mobile ? 3 : 2
+  const action = "grid size-9 place-items-center rounded-full transition-colors hover:bg-[#E0A800]/20 hover:text-[#E0A800]"
 
   return (
     <section
       id="galeria"
-      className="relative w-full overflow-clip bg-[#09090B] font-sans selection:bg-amber-500 selection:text-zinc-900"
+      ref={root}
+      className="gq relative w-full overflow-clip bg-[#09090B] pt-[var(--nav)] font-sans text-[#fdf6e3]"
+      style={{ "--nav": `${nav}px` } as CSSProperties}
     >
-      <div className="relative flex w-full flex-col pt-28 pb-8 md:pt-12">
-        <div className="relative mx-auto w-full max-w-[2400px] px-6 md:px-12 md:top-24">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.8, ease: CUBIC_BEZIER }}
-          >
-            <h2 className="text-5xl font-medium leading-[0.9] tracking-tighter text-stone-100 md:text-[4.5rem]">
-              Galeria
-              <br />
-              <span className="text-amber-400">
-                Sete Quedas
-              </span>
-            </h2>
-          </motion.div>
+      <style>{CSS}</style>
 
-          <motion.div
-            initial={{ scaleX: 0 }}
-            whileInView={{ scaleX: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8, ease: CUBIC_BEZIER, delay: 0.2 }}
-            className="mt-8 h-px w-full origin-left bg-gradient-to-r from-amber-500/40 via-white/10 to-transparent"
-          />
-
-          {galleryItems.length > 0 && (
-            <div
-              role="group"
-              aria-label="Forma de visualização"
-              className="mt-6 grid grid-cols-4 gap-1 rounded-full border border-white/10 bg-white/5 p-1 md:w-fit"
+      <div className="sticky top-[var(--nav)] z-30 flex h-[var(--bar)] items-center justify-center border-b border-white/10 bg-[#09090B]/90 px-2 backdrop-blur-md md:justify-end md:px-4">
+        <div role="group" aria-label="Forma de visualização" className="grid w-full grid-cols-4 gap-1 rounded-full border border-white/10 bg-white/5 p-1 md:w-fit">
+          {VIEWS.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={view === id}
+              onClick={() => {
+                setView(id)
+                window.scrollTo({ top: 0, behavior: "instant" })
+              }}
+              className={`min-h-9 rounded-full px-1 text-xs md:px-4 md:text-[13px] ${view === id ? "bg-[#E0A800] font-semibold text-[#14100a]" : "text-stone-400 hover:text-[#E0A800]"}`}
             >
-              {VIEWS.map(({ id, label }) => (
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <header className={`relative flex flex-col items-center justify-center gap-2 px-4 pb-5 pt-6 text-center ${banner ? "min-h-[300px]" : ""}`}>
+        <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
+          {banner ? (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={optimizedImage(banner.url, 2000)} alt="" className="h-full w-full object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#09090B] via-[#09090B]/55 to-[#09090B]/30" />
+            </>
+          ) : (
+            <div className="absolute -inset-[40%] bg-[radial-gradient(closest-side,rgba(224,168,0,.22),transparent)]" />
+          )}
+        </div>
+        <div className="relative grid size-16 place-items-center rounded-full bg-[#E0A800] font-display text-[22px] font-extrabold text-[#14100a]">7Q</div>
+        <h1 className="relative font-display text-[26px] font-bold leading-tight">Galeria Sete Quedas</h1>
+        {photos.length > 0 && (
+          <p className="relative text-xs text-stone-300">
+            {day(dates[0])} - {day(dates[dates.length - 1])} · {photos.length} fotos{folder ? ` · ${folder}` : ""}
+          </p>
+        )}
+        <p className="relative font-display text-[15px] italic text-[#E0A800]">Cada roda, uma história.</p>
+        <div data-menu className="relative flex gap-0.5 rounded-full bg-white/10 p-1">
+          <button type="button" className={`${action} ${folder ? "text-[#E0A800]" : ""}`} aria-label="Filtrar por pasta" aria-expanded={menu === "filtro"} onClick={() => setMenu(menu === "filtro" ? null : "filtro")}>
+            <ListFilter className="size-[18px]" />
+          </button>
+          <button type="button" className={`${action} ${newest ? "" : "text-[#E0A800]"}`} aria-label="Ordenar" aria-expanded={menu === "ordem"} onClick={() => setMenu(menu === "ordem" ? null : "ordem")}>
+            <ArrowDownWideNarrow className="size-[18px]" />
+          </button>
+          {menu && (
+            <div className="absolute left-1/2 top-full z-20 mt-2 max-h-72 w-56 -translate-x-1/2 overflow-auto rounded-2xl border border-white/10 bg-[#141416]/95 p-1.5 text-left text-[13px] shadow-2xl backdrop-blur-xl">
+              {(menu === "filtro"
+                ? [
+                    { label: "Todas as pastas", extra: all.length, on: !folder, pick: () => setFolder(null) },
+                    ...(folders ?? [])
+                      .filter((f) => f.images.length)
+                      .map((f) => ({ label: f.name, extra: f.images.length, on: folder === f.name, pick: () => setFolder(f.name) })),
+                  ]
+                : [
+                    { label: "Mais novas primeiro", extra: "", on: newest, pick: () => setNewest(true) },
+                    { label: "Mais antigas primeiro", extra: "", on: !newest, pick: () => setNewest(false) },
+                  ]
+              ).map((option) => (
                 <button
-                  key={id}
+                  key={option.label}
                   type="button"
-                  aria-pressed={view === id}
-                  onClick={() => setView(id)}
-                  className={`min-h-10 rounded-full px-1 text-xs font-medium transition-colors md:px-5 md:text-sm ${
-                    view === id ? "bg-amber-500 text-stone-950" : "text-stone-400 hover:text-amber-300"
-                  }`}
+                  className={`flex w-full justify-between gap-3 rounded-lg px-3 py-2 hover:bg-white/10 ${option.on ? "text-[#E0A800]" : ""}`}
+                  onClick={() => {
+                    option.pick()
+                    setMenu(null)
+                  }}
                 >
-                  {label}
+                  <span className="truncate">{option.label}</span>
+                  <span>{option.extra}</span>
                 </button>
               ))}
             </div>
           )}
         </div>
-      </div>
+      </header>
+
+      {message ? (
+        <p role={error ? "alert" : "status"} className="min-h-[40vh] px-4 py-16 text-center text-stone-500">
+          {message}
+        </p>
+      ) : view === "vertical" ? (
+        <div key="vertical" ref={pin} style={{ height: `calc(var(--stage) + ${overflow}px)`, ...stageVars("calc(100svh - var(--top) - var(--rope))", 3, 8) }}>
+          <div className="gq-stage">
+            <div ref={track} className="gq-rows will-change-transform">
+              {rows(3)}
+            </div>
+          </div>
+        </div>
+      ) : view === "horizontal" ? (
+        <div key="horizontal" className="pb-[var(--rope)]">
+          <div
+            className="gq-strip"
+            style={stageVars(`max(360px, calc(100svh - var(--top) - ${banner ? 300 : 254}px - var(--rope)))`, horizontalRows, 8)}
+          >
+            <div className="gq-rows">{rows(horizontalRows)}</div>
+          </div>
+        </div>
+      ) : (
+        <div key="mosaico" className="pb-[var(--rope)]">
+          {groups().map(([name, items]) => (
+            <section key={`${view}-${name}`}>
+              <h2 className="px-3 pb-2.5 pt-6 font-display text-[22px] font-semibold first-letter:uppercase">
+                {name}
+                <small className="ml-2 font-sans text-xs font-normal text-stone-400">{items.length} fotos</small>
+              </h2>
+              <div className="flex items-start gap-1 px-1">
+                {distribute(items, masonryColumns(width), (p) => 1 / ratio(p.url)).map((column, i) => (
+                  <div key={i} className="flex min-w-0 flex-1 flex-col gap-1">
+                    {column.map((p) => tile(p, { aspectRatio: ratio(p.url), width: "100%" }))}
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
 
       <div
-        ref={horizontalRef}
-        className="relative"
-        style={{ height: isMobile || !isStickyScroll ? "auto" : `calc(100vh + ${galleryOverflow}px)` }}
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-x-0 top-[var(--top)] z-20 border-b border-white/10 bg-black/45 px-4 py-1.5 text-center font-display text-[15px] font-extrabold backdrop-blur-2xl transition-all duration-300 first-letter:uppercase md:inset-x-auto md:left-4 md:mt-4 md:rounded-xl md:border md:pb-3 md:pt-2 md:text-[22px] ${scrolled && when ? "translate-x-0 opacity-100" : "-translate-x-5 opacity-0"}`}
       >
-        {/* brilhos baratos: gradientes no lugar de blur de 120px */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute right-1/4 top-0 h-[800px] w-[800px]"
-          style={{
-            background:
-              "radial-gradient(circle at center, rgba(245,158,11,0.10), transparent 65%)",
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-0 h-[600px] w-[600px]"
-          style={{
-            background:
-              "radial-gradient(circle at center, rgba(249,115,22,0.08), transparent 65%)",
-          }}
-        />
-
-        {isStickyScroll ? (
-          <div className="relative md:sticky top-0 flex md:h-screen w-full flex-col pt-2 md:pt-32 overflow-hidden pb-4 md:pb-0">
-            <motion.div
-              ref={galleryRef}
-              style={{ x }}
-              className="flex flex-col md:flex-row w-full md:w-max shrink-0 px-2 md:px-0 md:pl-12"
-            >
-              <div className="w-full md:w-max">
-                {emptyMessage ? (
-                  <p
-                    role={error ? "alert" : undefined}
-                    className="py-16 text-center text-stone-500 md:w-screen md:pr-12"
-                  >
-                    {emptyMessage}
-                  </p>
-                ) : (
-                  galleryItems.length > 0 && (
-                    <InteractiveImageBentoGallery
-                      imageItems={galleryItems}
-                      title=""
-                      description=""
-                      className="!bg-transparent !px-0 !py-0 w-full"
-                    />
-                  )
-                )}
-              </div>
-            </motion.div>
-          </div>
-        ) : (
-          <div className="relative flex w-full flex-col gap-8 px-2 pb-4 pt-2 md:gap-10 md:px-12 md:pb-16 md:pt-32">
-            {groups.map((group) => (
-              <div key={`${view}-${group.title}`}>
-                {group.title && (
-                  <h3 className="mb-4 font-display text-xl font-semibold text-stone-100 first-letter:uppercase md:text-2xl">
-                    {group.title}
-                  </h3>
-                )}
-                <InteractiveImageBentoGallery
-                  imageItems={group.items}
-                  layout={view === "horizontal" ? "row" : "grid"}
-                  className="!bg-transparent !px-0 !py-0"
-                />
-              </div>
-            ))}
-          </div>
-        )}
+        {when}
       </div>
+      <button
+        type="button"
+        aria-label="Voltar ao topo"
+        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+        className={`fixed bottom-16 right-5 z-30 grid size-11 place-items-center rounded-full border border-white/15 bg-[#141416]/85 transition-all ${scrolled ? "opacity-100" : "pointer-events-none scale-75 opacity-0"}`}
+      >
+        <ArrowUp className="size-[18px]" />
+      </button>
+
+      {open !== null && photos[open] && <GalleryLightbox photos={photos} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />}
     </section>
-  );
+  )
 }
