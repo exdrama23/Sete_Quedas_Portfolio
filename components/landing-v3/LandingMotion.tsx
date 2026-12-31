@@ -40,9 +40,13 @@ export default function LandingMotion({ children }: { children: ReactNode }) {
         scrollTrigger: { trigger: all("sheet")[0], start: "top bottom", end: "top top", scrub: true },
       })
 
-      // a folha dos mestres fica presa e a do sobre sobe por cima dela
-      const under = scope.querySelector<HTMLElement>("#mestres")?.closest<HTMLElement>('[data-v3="sheet"]')
-      if (under && scope.querySelector("#sobre")) {
+      // mestres e sobre ficam presos enquanto a folha seguinte sobe por cima
+      const sheetOf = (selector: string) => scope.querySelector(selector)?.closest<HTMLElement>('[data-v3="sheet"]')
+      ;[
+        [sheetOf("#mestres"), sheetOf("#sobre")],
+        [sheetOf("#sobre"), sheetOf("#eventos")],
+      ].forEach(([under, over]) => {
+        if (!under || !over) return
         gsap.to(under.firstElementChild, {
           opacity: 0.35,
           scale: 0.94,
@@ -58,7 +62,7 @@ export default function LandingMotion({ children }: { children: ReactNode }) {
             invalidateOnRefresh: true,
           },
         })
-      }
+      })
 
       all("title").forEach((title) =>
         gsap.from(title, { y: 50, autoAlpha: 0, duration: 0.9, ease: "power4.out", scrollTrigger: { trigger: title, start: "top 88%" } }),

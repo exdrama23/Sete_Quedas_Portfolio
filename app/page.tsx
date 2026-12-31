@@ -53,10 +53,9 @@ export default async function Home() {
               <Sobre content={sobre.content} />
             </Sheet>
           )}
-          {/* Sem folha: eventos só segue a rolagem, sem cobrir o sobre. */}
-          <div className="relative z-10 bg-stone-100 text-stone-900">
+          <Sheet className="bg-stone-100 text-stone-900 shadow-[0_-24px_60px_rgba(0,0,0,0.35)]">
             <Eventos />
-          </div>
+          </Sheet>
           {/* Só aparece com 80 ou mais fotos visíveis. */}
           <div className="relative z-10">
             <LandingGallerySection />
