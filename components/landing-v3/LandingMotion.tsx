@@ -80,6 +80,23 @@ export default function LandingMotion({ children }: { children: ReactNode }) {
         ),
       )
 
+      // contato: o cartão nasce na borda direita e se desdobra até a largura toda
+      all("unfold").forEach((card) =>
+        gsap.fromTo(
+          card,
+          { clipPath: "inset(0% 0% 0% 100% round 24px)" },
+          {
+            clipPath: "inset(0% 0% 0% 0% round 24px)",
+            ease: "none",
+            scrollTrigger: { trigger: card, start: "top 90%", end: "top 25%", scrub: true },
+            // aberto, sem recorte: a lista de países passa da borda do cartão
+            onUpdate() {
+              if (this.progress() === 1) card.style.clipPath = ""
+            },
+          },
+        ),
+      )
+
       // depoimentos: passam sozinhos, em sentidos opostos; param sob o ponteiro
       const loops = all("marquee").map((row, i) =>
         gsap.fromTo(row, { xPercent: i ? -50 : 0 }, { xPercent: i ? 0 : -50, duration: 32, ease: "none", repeat: -1 }),
