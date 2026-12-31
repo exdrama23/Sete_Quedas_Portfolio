@@ -1,9 +1,9 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { Music2, Pause, Play, RotateCcw, RotateCw, SkipBack, SkipForward, Volume2, X } from "lucide-react"
 
-import { SOUNDTRACK } from "@/lib/soundtrack"
+import { SOUNDTRACK, type Track } from "@/lib/soundtrack"
 
 // iOS só libera áudio em touchend/pointerup; o listener sai assim que o play der certo.
 const UNLOCK_EVENTS = ["pointerdown", "pointerup", "touchend", "keydown"] as const
@@ -15,6 +15,21 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
 const control = `grid size-11 flex-none place-items-center rounded-full text-amber-100 transition-colors hover:bg-white/10 hover:text-amber-400 ${focus}`
 const range = `h-11 min-w-0 cursor-pointer accent-amber-500 ${focus}`
+
+// ordem sorteada uma vez por carregamento da página; o servidor renderiza a ordem original
+let shuffled: Track[] | null = null
+function getShuffled() {
+  if (!shuffled) {
+    shuffled = [...SOUNDTRACK]
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
+    }
+  }
+  return shuffled
+}
+const getOriginal = () => SOUNDTRACK
+const subscribeNothing = () => () => {}
 
 export default function SoundtrackPlayer() {
   return SOUNDTRACK.length ? <Player /> : null
@@ -33,7 +48,8 @@ function Player() {
   const [volume, setVolume] = useState(0.6)
   // quanto a bola precisa subir para não cobrir a corda do rodapé
   const [lift, setLift] = useState(0)
-  const track = SOUNDTRACK[index]
+  const list = useSyncExternalStore(subscribeNothing, getShuffled, getOriginal)
+  const track = list[index]
 
   const play = useCallback(() => audioRef.current?.play().catch(() => {}), [])
 
@@ -108,11 +124,11 @@ function Player() {
   const go = (step: number) => {
     const el = audioRef.current
     if (!el) return
-    const next = (index + step + SOUNDTRACK.length) % SOUNDTRACK.length
+    const next = (index + step + list.length) % list.length
     setIndex(next)
     setTime(0)
     setDuration(0)
-    el.src = SOUNDTRACK[next].audio
+    el.src = list[next].audio
     play()
   }
 
@@ -135,10 +151,10 @@ function Player() {
       // durante a abertura em vídeo: acima dela e do botão "Pular animação"
       className="fixed right-3 bottom-[max(var(--base),var(--lift))] z-[45] [--base:calc(1.25rem+env(safe-area-inset-bottom))] [--w:calc(100vw-1.5rem)] motion-safe:[body:has(video[data-intro])_&]:z-[255] motion-safe:[body:has(video[data-intro])_&]:[--base:4.5rem] sm:right-5 sm:[--w:26rem]"
     >
-      {/* o src só muda por código, em go() */}
+      {/* depois do sorteio, o src só muda por código, em go() */}
       <audio
         ref={audioRef}
-        src={SOUNDTRACK[0].audio}
+        src={list[0].audio}
         preload="none"
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
