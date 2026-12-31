@@ -29,6 +29,25 @@ export async function listFolders(
   }));
 }
 
+// A escolha do banner fica numa linha própria de LandingSection (chave/JSON): sem migração.
+// A landing ignora chaves que não são seções dela.
+const BANNER_KEY = "galeria-banner";
+
+export async function readBannerId(): Promise<string | null> {
+  const row = await prisma.landingSection.findUnique({ where: { key: BANNER_KEY } });
+  const imageId = (row?.content as { imageId?: unknown } | null | undefined)?.imageId;
+  return typeof imageId === "string" ? imageId : null;
+}
+
+export async function writeBannerId(imageId: string | null) {
+  const content = imageId ? { imageId } : {};
+  await prisma.landingSection.upsert({
+    where: { key: BANNER_KEY },
+    create: { key: BANNER_KEY, order: 0, visible: false, content },
+    update: { content },
+  });
+}
+
 export async function findFolder(id: string) {
   const folder = await prisma.galleryFolder.findUnique({ where: { id } });
   if (!folder) {

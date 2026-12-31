@@ -32,14 +32,17 @@ export function useSiteSongs(): Song[] {
 export function useGalleryFolders() {
   const [folders, setFolders] = useState<GalleryFolderDTO[] | null>(null)
   const [error, setError] = useState(false)
+  const [bannerId, setBannerId] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
     fetch("/api/galeria", { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) throw new Error()
-        const data = (await response.json()) as { folders: GalleryFolderDTO[] }
-        if (active) setFolders(data.folders)
+        const data = (await response.json()) as { folders: GalleryFolderDTO[]; bannerId?: string | null }
+        if (!active) return
+        setFolders(data.folders)
+        setBannerId(data.bannerId ?? null)
       })
       .catch(() => {
         if (active) setError(true)
@@ -49,5 +52,5 @@ export function useGalleryFolders() {
     }
   }, [])
 
-  return { folders, error }
+  return { folders, error, bannerId }
 }

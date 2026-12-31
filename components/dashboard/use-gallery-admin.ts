@@ -13,12 +13,13 @@ import {
 async function fetchFolders() {
   const response = await apiFetch("/api/galeria?all=1", { cache: "no-store" })
   if (!response.ok) throw new Error(await readApiError(response))
-  return ((await response.json()) as { folders: GalleryFolderDTO[] }).folders
+  return (await response.json()) as { folders: GalleryFolderDTO[]; bannerId: string | null }
 }
 
 /** Estado e operações da aba Galeria do painel. */
 export function useGalleryAdmin(say: Say, enabled: boolean) {
   const [folders, setFolders] = useState<GalleryFolderDTO[]>([])
+  const [bannerId, setBannerId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
@@ -26,7 +27,10 @@ export function useGalleryAdmin(say: Say, enabled: boolean) {
   const reload = useCallback(
     () =>
       fetchFolders()
-        .then(setFolders)
+        .then((data) => {
+          setFolders(data.folders)
+          setBannerId(data.bannerId)
+        })
         .catch((e: Error) => say(e.message, { error: true }))
         .finally(() => setLoading(false)),
     // say só dispara o toast; não precisa recriar a função
@@ -101,5 +105,5 @@ export function useGalleryAdmin(say: Say, enabled: boolean) {
     say(notes.filter(Boolean).join(" · "), { error: Boolean(error) })
   }
 
-  return { folders, loading, busy, progress, request, upload }
+  return { folders, bannerId, loading, busy, progress, request, upload }
 }

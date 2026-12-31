@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { requireArea } from "@/lib/auth/session";
-import { listFolders, nextFolderOrder } from "@/lib/gallery";
+import { listFolders, nextFolderOrder, readBannerId } from "@/lib/gallery";
 import { handleApiError, parseJsonBody } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { folderCreateSchema } from "@/lib/validations/gallery";
@@ -12,7 +12,8 @@ export async function GET(request: NextRequest) {
     const all = request.nextUrl.searchParams.get("all") === "1";
     if (all) await requireArea(request, "galeria", "ver");
 
-    return NextResponse.json({ folders: await listFolders(!all) });
+    const [folders, bannerId] = await Promise.all([listFolders(!all), readBannerId()]);
+    return NextResponse.json({ folders, bannerId });
   } catch (error) {
     return handleApiError(error);
   }

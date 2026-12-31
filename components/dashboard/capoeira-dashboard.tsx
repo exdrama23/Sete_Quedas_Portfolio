@@ -471,6 +471,8 @@ interface GalleryViewProps {
   onImportGallery: () => void
   onEditImage: (image: GalleryImageDTO) => void
   onToggleImageVisible: (image: GalleryImageDTO) => void
+  bannerId: string | null
+  onSetBanner: (imageId: string | null) => void
   onRemoveImage: (image: GalleryImageDTO) => void
   onRenameFolder: (folder: GalleryFolderDTO) => void
   onToggleFolderVisible: (folder: GalleryFolderDTO) => void
@@ -478,7 +480,7 @@ interface GalleryViewProps {
   onRemoveFolder: (folder: GalleryFolderDTO) => void
 }
 
-function GalleryView({ folders, folder, loading, busy, progress, dark, canEdit, onOpen, onUploadFiles, onUploadFolder, onAddImage, onAddFolder, onImportGallery, onEditImage, onToggleImageVisible, onRemoveImage, onRenameFolder, onToggleFolderVisible, onMoveFolder, onRemoveFolder }: GalleryViewProps) {
+function GalleryView({ folders, folder, loading, busy, progress, dark, canEdit, onOpen, onUploadFiles, onUploadFolder, onAddImage, onAddFolder, onImportGallery, onEditImage, onToggleImageVisible, bannerId, onSetBanner, onRemoveImage, onRenameFolder, onToggleFolderVisible, onMoveFolder, onRemoveFolder }: GalleryViewProps) {
   const hiddenBadge = <span className="absolute right-3 top-3 cp-badge bg-black/50 text-white" style={{ color: "#fff" }}><EyeOff className="size-3" aria-hidden="true" /> Oculta</span>
   return (
     <>
@@ -529,6 +531,7 @@ function GalleryView({ folders, folder, loading, busy, progress, dark, canEdit, 
                     <img src={optimizedImage(image.url, 600)} alt={image.alt} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
                     {!image.visible && hiddenBadge}
+                    {image.id === bannerId && <span className="absolute left-3 top-3 cp-badge bg-black/50" style={{ color: "#fff" }}><Images className="size-3" aria-hidden="true" /> Banner</span>}
                     <figcaption className="absolute inset-x-0 bottom-0 p-3 text-white">
                       <p className="truncate text-[13px] font-semibold sm:text-[14px]">{image.alt}</p>
                     </figcaption>
@@ -539,6 +542,9 @@ function GalleryView({ folders, folder, loading, busy, progress, dark, canEdit, 
                       label={`imagem “${image.alt}”`}
                       actions={[
                         { label: image.visible ? "Ocultar da galeria" : "Exibir na galeria", icon: image.visible ? EyeOff : Eye, onSelect: () => onToggleImageVisible(image) },
+                        image.id === bannerId
+                          ? { label: "Tirar do banner", icon: Images, disabled: busy, onSelect: () => onSetBanner(null) }
+                          : { label: "Usar como banner", icon: Images, disabled: busy || !image.visible, onSelect: () => onSetBanner(image.id) },
                         { label: "Remover imagem", icon: Trash2, danger: true, onSelect: () => onRemoveImage(image) },
                       ]}
                     />
@@ -1643,6 +1649,8 @@ export default function CapoeiraDashboard() {
                     onImportGallery={importGallery}
                     onEditImage={(item) => setDialog({ type: "gallery", item })}
                     onToggleImageVisible={(image) => void gallery.request(`/api/galeria/imagens/${image.id}`, "PATCH", { visible: !image.visible }, "Galeria atualizada")}
+                    bannerId={gallery.bannerId}
+                    onSetBanner={(imageId) => void gallery.request("/api/galeria/banner", "PUT", { imageId }, "Banner atualizado")}
                     onRemoveImage={removeImage}
                     onRenameFolder={(item) => setDialog({ type: "folder", item })}
                     onToggleFolderVisible={(f) => void gallery.request(`/api/galeria/${f.id}`, "PATCH", { visible: !f.visible }, "Galeria atualizada")}
