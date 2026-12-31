@@ -69,7 +69,7 @@ export default async function Home() {
           <div className="relative z-10">
             <LandingGallerySection />
           </div>
-          <Sheet id="depoimentos" className="bg-stone-200 text-stone-900">
+          <Sheet id="depoimentos" className="bg-stone-100 text-stone-900">
             <Depoimentos />
           </Sheet>
           <Sheet id="passos" className="bg-stone-100 text-stone-900">
