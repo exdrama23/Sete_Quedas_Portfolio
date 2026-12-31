@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
     const access = await requireArea(request, "alunos", "editar");
 
     const data = createStudentSchema.parse(await parseJsonBody(request));
-    if (data.accessRoleId) await findGrantableRole(access, data.accessRoleId);
+    await findGrantableRole(access, data.accessRoleId);
     const passwordHash = await hashPassword(data.password);
 
     const student = await prisma.user.create({
@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
         passwordHash,
         role: "ALUNO",
         professorId: access.ownerId,
-        accessRoleId: data.accessRoleId ?? null,
+        accessRoleId: data.accessRoleId,
       },
       include: { accessRole: true },
     });

@@ -735,13 +735,15 @@ function CalendarView({ events, loading, error, onRetry, month, setMonth, select
   )
 }
 
-function UsersView({ users, loading, error, onRetry, onAdd, onEdit, onToggleActive, canAdd, canManage }: { canAdd: boolean; canManage: (user: PublicUser) => boolean; users: PublicUser[]; loading: boolean; error: boolean; onRetry: () => void; onAdd: () => void; onEdit: (user: PublicUser) => void; onToggleActive: (user: PublicUser) => void }) {
+function UsersView({ users, loading, error, onRetry, onAdd, onEdit, onToggleActive, canAdd, canManage, selfId }: { selfId?: string; canAdd: boolean; canManage: (user: PublicUser) => boolean; users: PublicUser[]; loading: boolean; error: boolean; onRetry: () => void; onAdd: () => void; onEdit: (user: PublicUser) => void; onToggleActive: (user: PublicUser) => void }) {
   const [search, setSearch] = useState("")
   const query = search.trim().toLowerCase()
   const filtered = query ? users.filter((u) => `${u.name} ${u.email}`.toLowerCase().includes(query)) : users
   const avatar = { background: "color-mix(in srgb, var(--cp-accent) 18%, transparent)", color: "var(--cp-accent)" }
   const status = (u: PublicUser) => <span className="cp-badge" style={{ color: u.active ? "var(--cp-accent)" : "var(--cp-faint)" }}>{u.active ? "Ativo" : "Inativo"}</span>
-  const menu = (u: PublicUser) => canManage(u) && (
+  const menu = (u: PublicUser) => u.id === selfId ? (
+    <ItemMenu label={`aluno ${u.name}`} actions={[{ label: "Desativar acesso", icon: EyeOff, danger: true, disabled: true, title: "Você não pode desativar a própria conta." }]} />
+  ) : canManage(u) && (
     <ItemMenu
       label={`aluno ${u.name}`}
       actions={[
@@ -1301,7 +1303,7 @@ function StudentForm({ initial, permissions, onSaved, onCancel }: { initial?: Pu
     setSaving(true)
     try {
       const savedRoleId = draft ? await saveRole(draft) : roleId
-      const base = { name: name.trim(), email: email.trim(), ...(canManageRoles ? { accessRoleId: savedRoleId || null } : {}) }
+      const base = { name: name.trim(), email: email.trim(), ...(canManageRoles ? { accessRoleId: savedRoleId } : {}) }
       const response = await apiFetch(initial ? `/api/professor/alunos/${initial.id}` : "/api/professor/alunos", {
         method: initial ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
@@ -1325,6 +1327,7 @@ function StudentForm({ initial, permissions, onSaved, onCancel }: { initial?: Pu
         <Labeled label="Cargo" full>
           <select
             className="cp-input"
+            required
             value={draft && !draft.id ? "novo" : roleId}
             onChange={(e) => {
               if (e.target.value === "novo") return setDraft({ name: "", permissions: toPermissions(null) })
@@ -1332,7 +1335,7 @@ function StudentForm({ initial, permissions, onSaved, onCancel }: { initial?: Pu
               setRoleId(e.target.value)
             }}
           >
-            <option value="">Sem cargo (só aluno)</option>
+            <option value="" disabled>Selecione um cargo</option>
             {roles.map((r) => <option key={r.id} value={r.id} disabled={!isWithin(r.permissions, permissions)}>{r.name}</option>)}
             <option value="novo">Criar novo cargo</option>
           </select>
@@ -1660,7 +1663,7 @@ export default function CapoeiraDashboard() {
                 )}
                 {tab === "landing" && <LandingView sections={landing.sections} loading={landing.loading} busy={landing.busy} canImport={landing.canImport && can(permissions, "landing", "editar")} onImport={() => void landing.importLocal()} onOpen={setLandingKey} />}
                 {tab === "calendario" && <CalendarView events={calEvents} loading={eventsAdmin.loading} error={eventsAdmin.error} onRetry={() => void eventsAdmin.retry()} month={month} setMonth={setMonth} selected={selectedDay} setSelected={setSelectedDay} onAdd={() => setDialog({ type: "cal", date: selectedDay })} onRemove={removeCalEvent} canAdd={canEditCalendar} canRemove={(id) => (posts.some((p) => p.id === id) ? canEditEvents : canEditCalendar)} />}
-                {tab === "usuarios" && <UsersView users={users} loading={usersLoading} error={usersError} onRetry={retryUsers} onAdd={() => setDialog({ type: "user" })} onEdit={(item) => setDialog({ type: "user", item })} onToggleActive={confirmToggleStudent} canAdd={can(permissions, "alunos", "editar")} canManage={(u) => can(permissions, "alunos", "editar") && (isProfessor || (u.id !== user?.id && isWithin(toPermissions(u.permissions), permissions)))} />}
+                {tab === "usuarios" && <UsersView users={users} loading={usersLoading} error={usersError} onRetry={retryUsers} onAdd={() => setDialog({ type: "user" })} onEdit={(item) => setDialog({ type: "user", item })} onToggleActive={confirmToggleStudent} selfId={can(permissions, "alunos", "editar") ? user?.id : undefined} canAdd={can(permissions, "alunos", "editar")} canManage={(u) => can(permissions, "alunos", "editar") && (isProfessor || (u.id !== user?.id && isWithin(toPermissions(u.permissions), permissions)))} />}
                 {tab === "eventos" && <EventsView canEdit={canEditEvents} posts={posts} loading={eventsAdmin.loading} error={eventsAdmin.error} onRetry={() => void eventsAdmin.retry()} onAdd={() => setDialog({ type: "event" })} onEdit={(item) => setDialog({ type: "event", item })} onTogglePublished={(post) => void eventsAdmin.togglePublished(post)} onViewRsvps={(post) => setDialog({ type: "rsvps", post })} onRemove={removePost} />}
                 {/* {tab === "musicas" && <SongsView songs={songs} loading={songsAdmin.loading} selectedIds={songIds} onSelect={(id) => setSongIds((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]))} onSelectAll={setSongIds} />} */}
                 {tab === "conta" && (

@@ -49,6 +49,8 @@ export interface MenuAction {
   href?: string
   danger?: boolean
   disabled?: boolean
+  /** Explica o item; aparece mesmo desabilitado. */
+  title?: string
 }
 
 /** Menu "..." com as ações de um card ou linha. */
@@ -66,6 +68,7 @@ export function ItemMenu({ label, actions, className }: { label: string; actions
           const itemClass = cn(
             "min-h-10 cursor-pointer gap-2.5 rounded-lg px-2.5 text-[13.5px] focus:bg-[var(--cp-card-2)]",
             action.danger ? "text-[var(--cp-rose)] focus:text-[var(--cp-rose)]" : "focus:text-[var(--cp-text)]",
+            action.title && "data-[disabled]:pointer-events-auto data-[disabled]:cursor-not-allowed",
           )
           const content = <><action.icon aria-hidden="true" /> {action.label}</>
           return action.href ? (
@@ -73,7 +76,7 @@ export function ItemMenu({ label, actions, className }: { label: string; actions
               <a href={action.href} target="_blank" rel="noreferrer">{content}</a>
             </DropdownMenuItem>
           ) : (
-            <DropdownMenuItem key={action.label} className={itemClass} disabled={action.disabled} onSelect={action.onSelect}>{content}</DropdownMenuItem>
+            <DropdownMenuItem key={action.label} className={itemClass} disabled={action.disabled} title={action.title} onSelect={action.onSelect}>{content}</DropdownMenuItem>
           )
         })}
       </DropdownMenuContent>
