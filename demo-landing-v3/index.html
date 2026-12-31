@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEMO v3 - Capoeira Sete Quedas</title>
+<link rel="icon" href="img/logo.jpg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="loader"><img src="img/logo.jpg" alt="Sete Quedas"><p>CARREGANDO</p></div>
+<div id="intro">
+  <video muted playsinline preload="auto" poster="img/abertura-inicio.jpg"></video>
+  <button type="button">Pular animação</button>
+</div>
+
+<nav id="nav" aria-label="Principal">
+  <a class="brand" href="#hero"><img src="img/logo.jpg" alt="">Sete Quedas</a>
+  <div id="menu"><a href="#mestres">Mestres</a><a href="#sobre">Nossa história</a><a href="#dias">Dias de aula</a><a href="#slot-eventos">Eventos</a><a href="#slot-galeria">Galeria</a><a href="#depoimentos">Depoimentos</a><a href="#faq">Dúvidas</a><a href="#contato">Contato</a></div>
+  <button id="burger" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+  <a class="btn" href="#contato">Quero participar</a>
+</nav>
+<a id="fixo" class="btn" href="#contato">Fale conosco &rarr;</a>
+
+<main>
+<header id="hero" class="dark">
+  <img class="bg" src="img/hero.jpg" alt="">
+  <svg class="cordas" viewBox="0 0 1440 700" preserveAspectRatio="none" aria-hidden="true"><path d="M-40 560 C300 380 620 700 900 470 S1300 300 1490 380"/><path d="M-40 620 C380 460 600 640 940 520 S1280 420 1490 260"/></svg>
+  <div class="balao b1">Bora pra roda?</div><div class="balao b2 am">Axé! &#127925;</div><div class="balao b3">O berimbau já chamou.</div>
+  <div class="wrap">
+    <p class="kicker" data-site="hero.kicker"></p>
+    <h1><span class="linha"><span data-site="hero.line1"></span></span><span class="linha"><span class="stroke" data-site="hero.line2"></span></span><span class="linha"><span data-site="hero.line3"></span></span></h1>
+    <p class="sub" data-site="hero.text"></p>
+    <p class="acoes"><a class="btn" href="#contato">Quero participar</a></p>
+  </div>
+</header>
+
+<section id="mestres" class="sheet branco" aria-roledescription="carrossel">
+  <div class="palco"></div>
+  <div class="setas"><button type="button" data-p="-1" aria-label="Anterior">&#8249;</button><button type="button" data-p="1" aria-label="Próximo">&#8250;</button></div>
+  <div class="cursor" aria-hidden="true">&#9654; <span data-site="detalhes">Ver detalhes</span></div>
+</section>
+<dialog id="ficha"><img src="img/mestre1.jpg" alt=""><div><h3></h3><p class="corda"></p><p class="bio"></p><form method="dialog"><button class="btn">Fechar</button></form></div></dialog>
+
+<section id="sobre" class="sheet">
+  <div class="wrap duas">
+    <h2 class="titulo" id="manchete"></h2>
+    <p class="palavras" id="abre">Uma história contada em quatro tempos. Role para acompanhar.</p>
+  </div>
+  <div class="wrap conversa">
+    <div class="lado escuro"><small>A roda pergunta</small><p class="balao">Onde tudo começou?</p><p class="balao">E o que veio depois?</p><div class="barras" aria-hidden="true"></div></div>
+    <div class="lado ambar"><small>A Sete Quedas responde</small><p class="balao">Em 11 de abril de 1988.</p><p class="balao">Heptacampeonato Sergipano.</p><p class="balao">E o “Gingando para a Vida”.</p></div>
+  </div>
+</section>
+
+<section id="historia" class="sheet escura dark">
+  <div class="cena">
+    <div class="fotos">
+      <figure><img src="img/logo.jpg" alt="Brasão da Associação de Capoeira Sete Quedas" class="inteira"></figure>
+      <figure><img src="img/grupo.webp" alt="Grupo de Capoeira Sete Quedas reunido"></figure>
+      <figure><img src="img/ginga.jpg" alt="Gingando para a Vida" class="inteira clara"></figure>
+    </div>
+    <div class="textos">
+      <article><b>1988</b><h3>O começo</h3><p data-site="sobre.paragraph1"></p></article>
+      <article><b>7x</b><h3>Nas rodas e torneios</h3><p data-site="sobre.paragraph2"></p></article>
+      <article><b>Axé</b><h3>Gingando para a Vida</h3><p data-site="sobre.paragraph3"></p></article>
+    </div>
+  </div>
+</section>
+
+<section id="frase" class="sheet tint">
+  <blockquote class="wrap"><p data-site="sobre.quote"></p><cite data-site="sobre.quoteAuthor"></cite></blockquote>
+</section>
+
+<section id="dias" class="sheet">
+  <div class="wrap duas">
+    <div><h2 class="titulo">Dias de aula</h2><p class="palavras">Os dias em destaque têm treino.</p><p class="muted">Horários: <span class="ph">[HORÁRIOS DAS AULAS]</span></p></div>
+    <div><div class="mes"><button type="button" class="redondo" id="mprev" aria-label="Mês anterior">&#8249;</button><span id="mname"></span><button type="button" class="redondo" id="mnext" aria-label="Próximo mês">&#8250;</button></div><div id="cal"></div></div>
+  </div>
+</section>
+
+<div id="slot-eventos"></div>
+<div id="slot-galeria"></div>
+
+<section id="depoimentos" class="sheet tint">
+  <div class="wrap duas"><h2 class="titulo">Quem treina conta</h2><div><p class="muted">Em breve, somente quem tem cadastro no site poderá deixar um depoimento.</p><button type="button" class="btn linha-btn" id="todos" aria-expanded="false">Ver todos</button></div></div>
+  <div class="trilhos"></div>
+</section>
+
+<section id="passos" class="sheet">
+  <div class="wrap">
+    <h2 class="titulo">Três passos, e é só gingar.</h2>
+    <ol class="passos">
+      <li><b>1</b><div><h3>Mande uma mensagem</h3><p>Use o formulário no fim da página.</p></div></li>
+      <li class="am"><b>2</b><div><h3>Escolha o dia</h3><p>Veja os dias de aula e o local no mapa.</p></div></li>
+      <li class="es"><b>3</b><div><h3>Apareça na aula</h3><p><span class="ph">[O QUE LEVAR E VESTIR]</span></p></div></li>
+    </ol>
+  </div>
+</section>
+
+<section id="faq" class="sheet tint">
+  <div class="wrap">
+    <h2 class="titulo">Dúvidas</h2>
+    <details><summary>Preciso de experiência?</summary><p><span class="ph">[RESPOSTA 1]</span></p></details>
+    <details><summary>Qual a idade mínima?</summary><p><span class="ph">[RESPOSTA 2]</span></p></details>
+    <details><summary>Quanto custa?</summary><p><span class="ph">[RESPOSTA 3]</span></p></details>
+    <details><summary>O que devo vestir?</summary><p><span class="ph">[RESPOSTA 4]</span></p></details>
+  </div>
+</section>
+
+<section id="final" class="sheet escura dark">
+  <div class="quadro"><img src="img/grupo.webp" alt=""></div>
+  <div class="wrap"><h2 class="titulo">Sua próxima roda começa aqui.</h2><div class="barras" aria-hidden="true"></div><a class="btn" href="#contato">Quero participar</a></div>
+</section>
+
+<section id="contato" class="sheet">
+  <div class="wrap">
+    <h2 class="titulo" data-site="contato.title"></h2>
+    <p class="palavras" data-site="contato.text"></p>
+    <div class="duas topo">
+      <form onsubmit="event.preventDefault();document.getElementById('ok').textContent='Demonstração: nada foi enviado.'">
+        <label>Nome<input name="nome" autocomplete="name" required></label>
+        <label>E-mail ou telefone<input name="contato" required></label>
+        <label>Mensagem<textarea name="msg" rows="4" required></textarea></label>
+        <button class="btn">Fale conosco</button>
+        <p id="ok" role="status"></p>
+        <p class="muted">E-mail: <span data-site="contato.email"></span> (provisório)</p>
+      </form>
+      <div class="mapa"><p>O mapa precisa de internet.</p><iframe id="mapa" title="Mapa do local de treino (ilustrativo)" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe><small>Localização ilustrativa. <span class="ph">[ENDEREÇO DO LOCAL]</span></small></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer id="rodape" class="sheet escura dark">
+  <div id="drawer"></div>
+  <button id="rope" type="button" aria-expanded="false"><i></i>Puxe para abrir a gaveta</button>
+  <div class="wrap base"><p>&copy; <span id="year"></span> <span data-site="rodape"></span></p><p><a href="#hero">Voltar ao topo</a><a href="#contato">Contato</a></p></div>
+  <p class="gigante" aria-hidden="true">CAPOEIRA</p>
+</footer>
+
+<script src="js/gsap.min.js"></script>
+<script src="js/ScrollTrigger.min.js"></script>
+<script src="dados-site.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
