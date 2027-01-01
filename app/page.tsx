@@ -65,10 +65,6 @@ export default async function Home() {
               Horários: <Placeholder>HORÁRIOS DAS AULAS</Placeholder>
             </p>
           </Sheet>
-          {/* Só aparece com 80 ou mais fotos visíveis. */}
-          <div className="relative z-10">
-            <LandingGallerySection />
-          </div>
           <Sheet id="depoimentos" className="bg-stone-100 text-stone-900">
             <Depoimentos />
           </Sheet>
@@ -83,6 +79,10 @@ export default async function Home() {
           <Sheet className="bg-stone-200 text-stone-900">
             <Duvidas />
           </Sheet>
+          {/* Só aparece com 80 ou mais fotos visíveis. */}
+          <div className="relative z-10">
+            <LandingGallerySection />
+          </div>
           <Sheet className="overflow-hidden bg-stone-950">
             <ChamadaFinal />
           </Sheet>
