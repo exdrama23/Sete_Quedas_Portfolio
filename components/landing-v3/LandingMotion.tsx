@@ -80,31 +80,17 @@ export default function LandingMotion({ children }: { children: ReactNode }) {
         ),
       )
 
-      // contato: o cartão do formulário desce dos passos até o centro da divisa de cores
-      all("unfold").forEach((card) =>
+      // contato: o cartão do formulário sai de logo abaixo do último passo e desce até o centro da divisa
+      const [card] = all("form-card")
+      const lastStep = scope.querySelector("#passos li:last-child")
+      if (card && lastStep) {
         gsap.from(card, {
-          y: () => -Math.min(320, window.innerHeight * 0.35),
+          // nunca sobe além de 24px abaixo do passo 3, para não cobrir o texto
+          y: () => Math.min(0, lastStep.getBoundingClientRect().bottom + 24 - card.getBoundingClientRect().top),
           ease: "none",
           scrollTrigger: { trigger: card.parentElement, start: "top bottom", end: "top 15%", scrub: true, invalidateOnRefresh: true },
-        }),
-      )
-
-      // contato: o cartão nasce na borda direita e se desdobra até a largura toda
-      all("unfold").forEach((card) =>
-        gsap.fromTo(
-          card,
-          { clipPath: "inset(0% 0% 0% 100% round 24px)" },
-          {
-            clipPath: "inset(0% 0% 0% 0% round 24px)",
-            ease: "none",
-            scrollTrigger: { trigger: card, start: "top 90%", end: "top 25%", scrub: true },
-            // aberto, sem recorte: a lista de países passa da borda do cartão
-            onUpdate() {
-              if (this.progress() === 1) card.style.clipPath = ""
-            },
-          },
-        ),
-      )
+        })
+      }
 
       // depoimentos: passam sozinhos, em sentidos opostos; param sob o ponteiro
       const loops = all("marquee").map((row, i) =>
