@@ -30,6 +30,30 @@ function getShuffled() {
   return shuffled
 }
 const getOriginal = () => SOUNDTRACK
+
+// squash & stretch com origem no centro da bola (à direita do painel)
+const PANEL_CSS = `
+.trilha-painel { visibility: hidden; }
+.trilha-painel[data-open="true"] { visibility: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  .trilha-painel[data-open="true"] { animation: trilha-abre 0.55s ease-out; }
+  .trilha-painel[data-open="false"] { animation: trilha-fecha 0.4s ease-in; }
+}
+@keyframes trilha-abre {
+  0% { opacity: 0; transform: scale(0.12); }
+  20% { opacity: 1; }
+  55% { transform: scale(1.04, 0.9); }
+  72% { transform: scale(0.97, 1.05); }
+  86% { transform: scale(1.01, 0.98); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes trilha-fecha {
+  0% { visibility: visible; opacity: 1; transform: scale(1); }
+  20% { transform: scale(0.97, 1.05); }
+  42% { visibility: visible; opacity: 1; transform: scale(1.04, 0.9); }
+  100% { visibility: hidden; opacity: 0; transform: scale(0.12); }
+}
+`
 const subscribeNothing = () => () => {}
 
 export default function SoundtrackPlayer() {
@@ -43,12 +67,15 @@ function Player() {
   const [index, setIndex] = useState(0)
   const [unlocked, setUnlocked] = useState(false)
   const [playing, setPlaying] = useState(false)
-  const [open, setOpen] = useState(false)
+  // null = nunca aberto: evita a animação de fechar na montagem
+  const [open, setOpen] = useState<boolean | null>(null)
   const [time, setTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const [volume, setVolume] = useState(0.6)
   // quanto a bola precisa subir para não cobrir a corda do rodapé
   const [lift, setLift] = useState(0)
+  // quanto só o painel precisa subir, para a bola não se mexer ao abrir
+  const [panelLift, setPanelLift] = useState(0)
   const list = useSyncExternalStore(subscribeNothing, getShuffled, getOriginal)
   const track = list[index]
 
@@ -87,6 +114,12 @@ function Player() {
         next = Math.round(window.innerHeight - rope.top + 8)
       }
       setLift(next)
+      const panel = rootRef.current?.querySelector<HTMLElement>("#trilha-painel")
+      if (!panel || !rootRef.current) return
+      // offsetHeight ignora a escala da animação
+      const base = rootRef.current.getBoundingClientRect().bottom
+      const covers = rope && rope.top < base && rope.bottom > base - panel.offsetHeight
+      setPanelLift(covers ? Math.round(base - rope.top + 8) : 0)
     }
     const schedule = () => {
       raf ||= requestAnimationFrame(measure)
@@ -102,7 +135,7 @@ function Player() {
       window.removeEventListener("scroll", schedule)
       window.removeEventListener("resize", schedule)
     }
-  }, [])
+  }, [open])
 
   useEffect(() => {
     if (!open) return
@@ -150,7 +183,7 @@ function Player() {
       ref={rootRef}
       style={{ "--lift": `${lift}px` } as React.CSSProperties}
       // durante a abertura em vídeo: acima dela e do botão "Pular animação"
-      className="fixed right-3 bottom-[max(var(--base),var(--lift))] z-[45] [--base:calc(1.25rem+env(safe-area-inset-bottom))] [--w:calc(100vw-1.5rem)] motion-safe:[body:has(video[data-intro])_&]:z-[255] motion-safe:[body:has(video[data-intro])_&]:[--base:4.5rem] sm:right-5 sm:[--w:26rem]"
+      className="fixed right-3 bottom-[max(var(--base),var(--lift))] z-[45] [--base:calc(1.25rem+env(safe-area-inset-bottom))] [--w:calc(100vw-5.5rem)] motion-safe:[body:has(video[data-intro])_&]:z-[255] motion-safe:[body:has(video[data-intro])_&]:[--base:4.5rem] sm:right-5 sm:[--w:22rem]"
     >
       {/* depois do sorteio, o src só muda por código, em go() */}
       <audio
@@ -164,14 +197,15 @@ function Player() {
         onDurationChange={(e) => setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)}
       />
 
+      <style>{PANEL_CSS}</style>
       <div
         id="trilha-painel"
         role="group"
         aria-label="Controles da trilha sonora"
         inert={!open}
-        className={`absolute bottom-0 right-0 w-(--w) rounded-[2rem] border border-amber-500/30 bg-black py-2 pl-[4.5rem] pr-2 text-amber-50 shadow-2xl shadow-black/60 transition-[clip-path,visibility] duration-500 ease-out motion-reduce:transition-none ${
-          open ? "visible delay-150 [clip-path:inset(0_0_0_0_round_2rem)]" : "invisible [clip-path:inset(0_100%_0_0_round_2rem)]"
-        }`}
+        data-open={open ?? undefined}
+        style={{ bottom: panelLift, transformOrigin: `calc(100% + ${8 + BALL / 2}px) calc(100% - ${BALL / 2 - panelLift}px)` }}
+        className="trilha-painel absolute right-16 w-(--w) rounded-[2rem] border border-amber-500/30 bg-black px-3 py-2 text-amber-50 shadow-2xl shadow-black/60"
       >
         <div className="flex items-center gap-2">
           <p className="min-w-0 flex-1">
@@ -251,12 +285,12 @@ function Player() {
       <button
         ref={ballRef}
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen(!open)}
         aria-label={open ? "Recolher a trilha sonora" : "Abrir a trilha sonora"}
-        aria-expanded={open}
+        aria-expanded={!!open}
         aria-controls="trilha-painel"
-        style={{ width: BALL, height: BALL, right: open ? `calc(var(--w) - ${BALL + 8}px)` : 0 }}
-        className={`relative block rounded-full bg-black shadow-xl shadow-black/60 ring-1 ring-amber-500/50 transition-[right,margin] duration-500 ease-out motion-reduce:transition-none ${open ? "mb-2" : ""} ${focus}`}
+        style={{ width: BALL, height: BALL }}
+        className={`relative block rounded-full bg-black shadow-xl shadow-black/60 ring-1 ring-amber-500/50 ${focus}`}
       >
         {!unlocked && <span aria-hidden="true" className="absolute inset-0 rounded-full border border-amber-400 motion-safe:animate-ping" />}
         <span
