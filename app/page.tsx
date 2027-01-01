@@ -65,7 +65,7 @@ export default async function Home() {
               Horários: <Placeholder>HORÁRIOS DAS AULAS</Placeholder>
             </p>
           </Sheet>
-          {/* Só aparece com 80 ou mais fotos visíveis. */}
+          {/* Só aparece com 30 ou mais fotos visíveis. */}
           <div className="relative z-10">
             <LandingGallerySection lens />
           </div>

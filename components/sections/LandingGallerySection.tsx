@@ -3,7 +3,7 @@ import LandingGalleryGrid from "@/components/sections/LandingGalleryGrid"
 import { prisma } from "@/lib/prisma"
 
 /** A seção só existe a partir desta quantidade de fotos publicadas. */
-const MIN_IMAGES = 80
+const MIN_IMAGES = 30
 
 /** Fisher-Yates: uma ordem nova a cada requisição. */
 function shuffle<T>(items: T[]) {
