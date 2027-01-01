@@ -15,7 +15,7 @@ const STEPS = [
 
 export function Passos() {
   return (
-    <div className="mx-auto max-w-[1180px] px-5 pb-28 pt-20 motion-safe:pb-64 md:pt-28">
+    <div className="mx-auto max-w-[1180px] px-5 pb-28 pt-20 motion-safe:pb-[60svh] md:pt-28">
       <h2 data-v3="title" className={title}>Três passos, e é só gingar.</h2>
       {/* Cada passo para no topo e o seguinte sobe por cima. Com "reduzir movimento", lista normal. */}
       <ol className="mt-10 grid gap-4 motion-safe:gap-[35svh]">
