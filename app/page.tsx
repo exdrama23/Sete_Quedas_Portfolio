@@ -55,37 +55,51 @@ export default async function Home() {
               <Sobre content={sobre.content} />
             </Sheet>
           )}
-          <Sheet className="bg-stone-100 text-stone-900 shadow-[0_-24px_60px_rgba(0,0,0,0.35)]">
-            <Eventos />
-          </Sheet>
+          {find("eventos") && (
+            <Sheet className="bg-stone-100 text-stone-900 shadow-[0_-24px_60px_rgba(0,0,0,0.35)]">
+              <Eventos />
+            </Sheet>
+          )}
           {/* O calendário é o mesmo da landing anterior; aqui só troca fundo e fonte. */}
-          <Sheet id="dias" className="overflow-hidden bg-stone-100 pb-16 text-center text-stone-900 [&>section]:bg-none [&>section]:pb-8 [&_[class*='bg-white/60']]:bg-white [&_h2]:font-display [&_h2]:font-semibold">
-            <ClassDaysSection />
-            <p className="px-5 text-stone-600">
-              Horários: <Placeholder>HORÁRIOS DAS AULAS</Placeholder>
-            </p>
-          </Sheet>
+          {find("dias") && (
+            <Sheet id="dias" className="overflow-hidden bg-stone-100 pb-16 text-center text-stone-900 [&>section]:bg-none [&>section]:pb-8 [&_[class*='bg-white/60']]:bg-white [&_h2]:font-display [&_h2]:font-semibold">
+              <ClassDaysSection />
+              <p className="px-5 text-stone-600">
+                Horários: <Placeholder>HORÁRIOS DAS AULAS</Placeholder>
+              </p>
+            </Sheet>
+          )}
           {/* Só aparece com 30 ou mais fotos visíveis. */}
-          <div className="relative z-10">
-            <LandingGallerySection lens />
-          </div>
-          <Sheet id="depoimentos" className="bg-stone-100 text-stone-900">
-            <Depoimentos />
-          </Sheet>
-          <Sheet id="passos" className="bg-stone-100 text-stone-900">
-            <Passos />
-          </Sheet>
+          {find("galeria") && (
+            <div className="relative z-10">
+              <LandingGallerySection lens />
+            </div>
+          )}
+          {find("depoimentos") && (
+            <Sheet id="depoimentos" className="bg-stone-100 text-stone-900">
+              <Depoimentos />
+            </Sheet>
+          )}
+          {find("passos") && (
+            <Sheet id="passos" className="bg-stone-100 text-stone-900">
+              <Passos />
+            </Sheet>
+          )}
           {contato && (
             <Sheet className="bg-stone-100">
               <ContatoForm />
             </Sheet>
           )}
-          <Sheet className="bg-stone-200 text-stone-900">
-            <Duvidas />
-          </Sheet>
-          <Sheet className="overflow-hidden bg-stone-950">
-            <ChamadaFinal />
-          </Sheet>
+          {find("duvidas") && (
+            <Sheet className="bg-stone-200 text-stone-900">
+              <Duvidas />
+            </Sheet>
+          )}
+          {find("chamada") && (
+            <Sheet className="overflow-hidden bg-stone-950">
+              <ChamadaFinal />
+            </Sheet>
+          )}
         </main>
         {rodape && (
           <div className="relative z-10">

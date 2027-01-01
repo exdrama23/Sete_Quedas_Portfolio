@@ -38,19 +38,19 @@ export function readItems(list: LandingList, stored: unknown): LandingValues[] {
   })
 }
 
-/** Todas as seções, na ordem de exibição, com os padrões preenchidos. */
+/** Todas as seções, na ordem do catálogo (o `order` salvo é ignorado), com os padrões preenchidos. */
 export async function listLandingSections(): Promise<LandingSectionDTO[]> {
   const rows = await prisma.landingSection.findMany()
   return LANDING_SECTIONS.map((section, index) => {
     const row = rows.find((r) => r.key === section.key)
     return {
       key: section.key,
-      order: row?.order ?? index,
+      order: index,
       visible: row?.visible ?? true,
       content: mergeContent(section, row?.content),
       items: section.list ? readItems(section.list, row?.content) : [],
     }
-  }).sort((a, b) => a.order - b.order)
+  })
 }
 
 /** Leitura do site público: se o banco falhar, mostra o conteúdo padrão. */

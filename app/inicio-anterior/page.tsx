@@ -19,7 +19,7 @@ import { readPublicLanding } from "@/lib/landing"
 import type { LandingSectionKey, LandingValues } from "@/lib/landing-sections"
 import CapoeiraDrawerFooter from "@/components/ui/capoeira-drawer-footer"
 
-const SECTIONS: Record<LandingSectionKey, (content: LandingValues, items: LandingValues[]) => ReactNode> = {
+const SECTIONS: Partial<Record<LandingSectionKey, (content: LandingValues, items: LandingValues[]) => ReactNode>> = {
   hero: (content) => (
     <StackedSection>
       <HeroSection content={content} />
@@ -55,7 +55,7 @@ export default async function Home() {
       <Navigation />
       <DeferredSceneCanvas />
       {sections.map((s) => (
-        <Fragment key={s.key}>{SECTIONS[s.key](s.content, s.items)}</Fragment>
+        <Fragment key={s.key}>{SECTIONS[s.key]?.(s.content, s.items)}</Fragment>
       ))}
     </MotionProvider>
   )

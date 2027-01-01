@@ -31,7 +31,7 @@ export interface LandingSectionDef {
   list?: LandingList
 }
 
-export type LandingSectionKey = "hero" | "mestres" | "sobre" | "musicas" | "timeline" | "contato" | "rodape"
+export type LandingSectionKey = "hero" | "mestres" | "sobre" | "eventos" | "dias" | "galeria" | "depoimentos" | "passos" | "contato" | "duvidas" | "chamada" | "rodape" | "musicas" | "timeline"
 
 export type LandingValues = Record<string, string>
 
@@ -114,6 +114,32 @@ export const LANDING_SECTIONS: LandingSectionDef[] = [
       text("link2Label", "Link 2", "Eventos & Projetos", 40),
     ],
   },
+  { key: "eventos", label: "Próximos eventos", fields: [] },
+  { key: "dias", label: "Dias de aula", fields: [] },
+  { key: "galeria", label: "Galeria", fields: [] },
+  { key: "depoimentos", label: "Depoimentos", fields: [] },
+  { key: "passos", label: "Três passos", fields: [] },
+  {
+    key: "contato",
+    label: "Contato",
+    fields: [
+      text("title", "Título", "Vem jogar", 60),
+      area("text", "Texto", "Não importa sua idade, gênero ou condicionamento físico. Na capoeira todos têm seu lugar.", 400),
+      text("primaryLabel", "Botão principal", "Fale conosco", 40),
+      text("email", "E-mail do botão principal", "contato@capoeira.com", 120),
+      ...["Instagram", "Facebook", "YouTube", "TikTok", "WhatsApp"].map((name) =>
+        text(name.toLowerCase(), `${name} (link https://, vazio não aparece)`, "", 200),
+      ),
+    ],
+  },
+  { key: "duvidas", label: "Dúvidas", fields: [] },
+  { key: "chamada", label: "Chamada final", fields: [] },
+  {
+    key: "rodape",
+    label: "Rodapé",
+    fields: [text("text", "Texto (o ano é automático)", "Capoeira Angola. Feito com axé.", 160)],
+  },
+  // Só existem na landing anterior (/inicio-anterior).
   {
     key: "musicas",
     label: "Músicas",
@@ -140,24 +166,6 @@ export const LANDING_SECTIONS: LandingSectionDef[] = [
       ],
       defaults: TIMELINE.map(([year, title, description, photo]) => ({ year, title, description, image: unsplash(photo) })),
     },
-  },
-  {
-    key: "contato",
-    label: "Contato",
-    fields: [
-      text("title", "Título", "Vem jogar", 60),
-      area("text", "Texto", "Não importa sua idade, gênero ou condicionamento físico. Na capoeira todos têm seu lugar.", 400),
-      text("primaryLabel", "Botão principal", "Fale conosco", 40),
-      text("email", "E-mail do botão principal", "contato@capoeira.com", 120),
-      ...["Instagram", "Facebook", "YouTube", "TikTok", "WhatsApp"].map((name) =>
-        text(name.toLowerCase(), `${name} (link https://, vazio não aparece)`, "", 200),
-      ),
-    ],
-  },
-  {
-    key: "rodape",
-    label: "Rodapé",
-    fields: [text("text", "Texto (o ano é automático)", "Capoeira Angola. Feito com axé.", 160)],
   },
 ]
 

@@ -613,7 +613,7 @@ function LandingView({ sections, loading, busy, canImport, onImport, onOpen }: {
                     <span className="truncate text-[15px] font-semibold">{def.label}</span>
                     <span className="cp-badge flex-none" style={{ color: section.visible ? "var(--cp-accent)" : "var(--cp-faint)" }}>{section.visible ? <Eye className="size-3" aria-hidden="true" /> : <EyeOff className="size-3" aria-hidden="true" />} {section.visible ? "Visível" : "Oculta"}</span>
                   </span>
-                  <span className="text-[12.5px]" style={{ color: "var(--cp-muted)" }}>{texts} texto{texts === 1 ? "" : "s"} · {images.length} {images.length === 1 ? "imagem" : "imagens"}</span>
+                  <span className="text-[12.5px]" style={{ color: "var(--cp-muted)" }}>{entries.length === 0 ? "Só visibilidade" : `${texts} texto${texts === 1 ? "" : "s"} · ${images.length} ${images.length === 1 ? "imagem" : "imagens"}`}</span>
                 </span>
               </button>
             )
