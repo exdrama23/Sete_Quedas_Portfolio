@@ -10,7 +10,7 @@ export const Placeholder = ({ children }: { children: ReactNode }) => (
 const STEPS = [
   { title: "Mande uma mensagem", text: "Use o formulário no fim da página.", className: "bg-stone-200" },
   { title: "Escolha o dia", text: "Veja os dias de aula e o local no mapa.", className: "bg-amber-500 text-stone-950" },
-  { title: "Apareça na aula", text: <Placeholder>O QUE LEVAR E VESTIR</Placeholder>, className: "bg-stone-900 text-amber-50 ring-1 ring-amber-500" },
+  { title: "Apareça na aula", text: <Placeholder>O QUE LEVAR E VESTIR</Placeholder>, className: "bg-stone-900 text-amber-50" },
 ]
 
 export function Passos() {
@@ -22,7 +22,6 @@ export function Passos() {
         {STEPS.map((step, i) => (
           <li
             key={step.title}
-            data-v3={i === STEPS.length - 1 ? "traveler" : undefined}
             // a margem iguala as bases, para a pilha sair junta
             style={{ top: 96 + i * 20, marginBottom: (STEPS.length - 1 - i) * 20 }}
             className={`grid min-h-52 shadow-[0_-12px_32px_rgba(0,0,0,0.18)] motion-safe:sticky motion-safe:min-h-72 grid-cols-[auto_1fr] items-center gap-7 rounded-[28px] px-7 py-8 ${step.className}`}>

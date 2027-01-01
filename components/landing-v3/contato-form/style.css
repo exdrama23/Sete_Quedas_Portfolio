@@ -1,10 +1,10 @@
 /* CSS do modelo, todo escopado em .contato-form-root. */
 .contato-form-root,.contato-form-root *{box-sizing:border-box}
-.contato-form-root{margin:0;border-radius:inherit;isolation:isolate;line-height:normal;font-family:var(--font-inter),Arial,sans-serif;color:white;background:#0c0a09}
+.contato-form-root{margin:0;border-radius:inherit;isolation:isolate;line-height:normal;font-family:var(--font-inter),Arial,sans-serif;color:white}
 .contato-form-root button,.contato-form-root input,.contato-form-root textarea{font:inherit}
 .contato-form-root button,.contato-form-root a,.contato-form-root input,.contato-form-root textarea{-webkit-tap-highlight-color:transparent}
 .contato-form-root button{cursor:pointer}
-.contato-form-root .contact-section{padding:128px 32px 96px;border-radius:inherit;background:#0c0a09;min-height:969.96875px}
+.contato-form-root .contact-section{padding:128px 32px;border-radius:inherit;/* padding igual em cima e embaixo: a divisa passa pelo centro do cartão */background:linear-gradient(var(--color-stone-100) 50%,var(--color-stone-950) 50%)}
 .contato-form-root .contact-card{max-width:1440px;margin:0 auto;display:flex;gap:8px;border-radius:24px;background:#0d3a29;min-height:745.96875px}
 .contato-form-root .art-column{padding:16px;flex:1;min-width:0}
 .contato-form-root figure{margin:0;height:100%;border-radius:16px;overflow:hidden}
@@ -49,7 +49,7 @@
 .contato-form-root .notice{font-size:14px;line-height:20px}
 .contato-form-root .notice button{border:0;background:none;color:#abff44;text-decoration:underline}
 @media(max-width:1023px){
-.contato-form-root .contact-section{padding:80px 8px 40px;min-height:0;border-radius:inherit}
+.contato-form-root .contact-section{padding:80px 8px;border-radius:inherit}
 .contato-form-root .contact-card{flex-direction:column;min-height:0;border-radius:12px}
 .contato-form-root .art-column{padding:8px;flex:none}
 .contato-form-root figure{aspect-ratio:1;height:auto;border-radius:8px}

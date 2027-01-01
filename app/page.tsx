@@ -72,18 +72,11 @@ export default async function Home() {
           <Sheet id="depoimentos" className="bg-stone-100 text-stone-900">
             <Depoimentos />
           </Sheet>
-          {/* acima da folha do contato, para o último passo poder descer até a divisa */}
-          <Sheet id="passos" className="z-20! bg-stone-100 text-stone-900">
+          <Sheet id="passos" className="bg-stone-100 text-stone-900">
             <Passos />
           </Sheet>
           {contato && (
-            <Sheet className="bg-stone-950">
-              {/* Divisa: metade na cor dos passos, metade preta; o último passo para no meio. */}
-              <div
-                data-v3="split"
-                aria-hidden
-                className="h-88 rounded-t-[inherit] bg-[linear-gradient(to_bottom,var(--color-stone-100)_50%,var(--color-stone-950)_50%)] motion-reduce:hidden"
-              />
+            <Sheet className="bg-stone-100">
               <ContatoForm />
             </Sheet>
           )}

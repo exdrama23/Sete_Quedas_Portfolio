@@ -80,25 +80,14 @@ export default function LandingMotion({ children }: { children: ReactNode }) {
         ),
       )
 
-      // o último passo desce para a seção seguinte e para no centro da divisa de cores
-      const [traveler] = all("traveler")
-      const [split] = all("split")
-      if (traveler && split) {
-        const middle = (element: HTMLElement) => element.getBoundingClientRect().top + element.offsetHeight / 2
-        const distance = () => middle(split) - middle(traveler)
-        gsap.to(traveler, {
-          y: distance,
+      // contato: o cartão do formulário desce dos passos até o centro da divisa de cores
+      all("unfold").forEach((card) =>
+        gsap.from(card, {
+          y: () => -Math.min(320, window.innerHeight * 0.35),
           ease: "none",
-          scrollTrigger: {
-            trigger: traveler,
-            start: () => `top ${parseFloat(getComputedStyle(traveler).top)}px`,
-            // mesma distância de rolagem e de descida: na tela o cartão fica parado e a divisa chega até ele
-            end: () => `+=${distance()}`,
-            scrub: true,
-            invalidateOnRefresh: true,
-          },
-        })
-      }
+          scrollTrigger: { trigger: card.parentElement, start: "top bottom", end: "top 15%", scrub: true, invalidateOnRefresh: true },
+        }),
+      )
 
       // contato: o cartão nasce na borda direita e se desdobra até a largura toda
       all("unfold").forEach((card) =>
