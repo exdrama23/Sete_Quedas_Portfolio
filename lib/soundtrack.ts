@@ -4,6 +4,8 @@ export type Track = Pick<Song, "title" | "audio"> &
   Partial<Pick<Song, "artist" | "image">> & {
     /** Toca antes das demais; o resto segue o sorteio. */
     primeira?: boolean
+    /** Segundo em que começa, só na primeira reprodução. */
+    startAt?: number
   }
 
 /** Faixas da trilha do site. Com a lista vazia, a bola de áudio e o aviso do carregamento não aparecem. */
@@ -16,7 +18,7 @@ export const SOUNDTRACK: Track[] = [
   { title: "Faixa 6", audio: "https://res.cloudinary.com/xsypd83h/video/upload/v1798759932/sete-quedas/musicas/eh1dqh3okapo9bqzingi.mp3" },
   { title: "Faixa 7", audio: "https://res.cloudinary.com/xsypd83h/video/upload/v1798759934/sete-quedas/musicas/vvrkciubvf5svszoqxmk.mp3" },
   { title: "Faixa 8", audio: "https://res.cloudinary.com/xsypd83h/video/upload/v1798759936/sete-quedas/musicas/jez0nu48gazeqwjvetqt.mp3" },
-  { title: "Faixa 9", audio: "https://res.cloudinary.com/xsypd83h/video/upload/v1798759937/sete-quedas/musicas/h1jhthry27hvr9bsrgte.mp3" },
+  { title: "Faixa 9", audio: "https://res.cloudinary.com/xsypd83h/video/upload/v1798759937/sete-quedas/musicas/h1jhthry27hvr9bsrgte.mp3", primeira: true, startAt: 12 },
   { title: "Faixa 10", audio: "https://res.cloudinary.com/xsypd83h/video/upload/v1798759938/sete-quedas/musicas/gypxtycmpx2ixoxmlytd.mp3" },
   { title: "Faixa 11", audio: "https://res.cloudinary.com/xsypd83h/video/upload/v1798759940/sete-quedas/musicas/s9oboxdaa9y8w4pwm3r1.mp3" },
   { title: "Faixa 12", audio: "https://res.cloudinary.com/xsypd83h/video/upload/v1798759941/sete-quedas/musicas/eeg6a9kohk15uhwxkytx.mp3" },

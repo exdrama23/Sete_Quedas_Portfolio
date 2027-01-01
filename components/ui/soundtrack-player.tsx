@@ -64,6 +64,8 @@ function Player() {
   const audioRef = useRef<HTMLAudioElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const ballRef = useRef<HTMLButtonElement>(null)
+  // vale até a primeira faixa carregar ou o usuário trocar de música
+  const firstPlayRef = useRef(true)
   const [index, setIndex] = useState(0)
   const [unlocked, setUnlocked] = useState(false)
   const [playing, setPlaying] = useState(false)
@@ -158,6 +160,7 @@ function Player() {
   const go = (step: number) => {
     const el = audioRef.current
     if (!el) return
+    firstPlayRef.current = false
     const next = (index + step + list.length) % list.length
     setIndex(next)
     setTime(0)
@@ -192,6 +195,11 @@ function Player() {
         preload="none"
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
+        onLoadedMetadata={(e) => {
+          if (!firstPlayRef.current) return
+          firstPlayRef.current = false
+          if (list[0].startAt) e.currentTarget.currentTime = list[0].startAt
+        }}
         onEnded={() => go(1)}
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
         onDurationChange={(e) => setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)}
