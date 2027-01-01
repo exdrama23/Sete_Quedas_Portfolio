@@ -67,7 +67,7 @@ export default async function Home() {
           </Sheet>
           {/* Só aparece com 80 ou mais fotos visíveis. */}
           <div className="relative z-10">
-            <LandingGallerySection />
+            <LandingGallerySection lens />
           </div>
           <Sheet id="depoimentos" className="bg-stone-100 text-stone-900">
             <Depoimentos />

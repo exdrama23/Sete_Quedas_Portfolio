@@ -1,3 +1,4 @@
+import Galeria from "@/components/landing-v3/Galeria"
 import LandingGalleryGrid from "@/components/sections/LandingGalleryGrid"
 import { prisma } from "@/lib/prisma"
 
@@ -25,9 +26,11 @@ async function readImages() {
   }
 }
 
-export default async function LandingGallerySection() {
+/** `lens`: a grade com lente da landing atual; /inicio-anterior mantém a grade antiga. */
+export default async function LandingGallerySection({ lens = false }: { lens?: boolean }) {
   const images = await readImages()
   if (images.length < MIN_IMAGES) return null
 
-  return <LandingGalleryGrid images={shuffle(images)} />
+  const Grid = lens ? Galeria : LandingGalleryGrid
+  return <Grid images={shuffle(images)} />
 }
